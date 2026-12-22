@@ -475,6 +475,16 @@ export function readPage(html, baseUrl = 'https://example.invalid/', { raw = fal
     walk(body, (el) => { if (el._skip === 'hidden') { el._skip = false; prune(el, all.n - all.link, all.n, false); } });
   }
 
+  // Almost nothing is left although the page has text: what looked like furniture is the page (an index, a list of
+  // classes, a table of odds). Take back the side parts first, then the menus.
+  if (!raw && left(body).n < 250) {
+    const back = (keep) => walk(body, (el) => { if (el._skip === 'furniture' && !keep(el)) { el._skip = false; prune(el, all.n - all.link, all.n, false); } });
+    const outer = (el) => el.tag === 'nav' || el.tag === 'footer' || el.tag === 'header' || /^(navigation|contentinfo|banner|search|menu|menubar|dialog)$/i.test(el.attrs.role || '');
+    const before = left(body).n;
+    if (all.n > before * 2 + 100) back(outer);
+    if (left(body).n < 60 && all.n > 200) back(() => false);
+  }
+
   let pick = body;
   let from = 'page';
   let lead = null;
@@ -526,6 +536,28 @@ export function readPage(html, baseUrl = 'https://example.invalid/', { raw = fal
       text = [text, data.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#{1,6} /gm, '')].filter(Boolean).join('\n');
       size = len(text);
       from = 'data';
+    }
+  }
+
+  if (!raw && from !== 'data') {
+    // Some news pages send the headline as markup and the article only as data, for their scripts to place.
+    const ctx = { base, plain: false, images };
+    const article = ld.map((x) => (typeof x.articleBody === 'string' ? x.articleBody : '')).sort((a, b) => b.length - a.length)[0] || '';
+    if (len(article) > Math.max(400, size * 0.5) && size < 6000) {
+      const body = fromMarkup(article, ctx);
+      const has = new Set(text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || []);
+      const its = [...new Set(body.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || [])];
+      if (its.length > 40 && its.filter((w) => has.has(w)).length < its.length * 0.5) {
+        const at = /^# .+$/m.exec(markdown); // under the headline when there is one, before the rest
+        const cut = at ? at.index + at[0].length : 0;
+        markdown = [markdown.slice(0, cut), body, markdown.slice(cut)].map((x) => x.trim()).filter(Boolean).join('\n\n');
+        const head = at ? at[0].slice(2).trim() : '';
+        const spot = head ? text.indexOf(head) : -1;
+        const end = spot < 0 ? 0 : spot + head.length;
+        text = [text.slice(0, end), body.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^#{1,6} /gm, ''), text.slice(end)].map((x) => x.trim()).filter(Boolean).join('\n');
+        size = len(text);
+        from = 'data';
+      }
     }
   }
 

@@ -59,6 +59,13 @@ test('a block page is never passed off as content, also when it comes with statu
   });
 });
 
+test('a check page with no words and status 200 is called blocked, not empty', async () => {
+  await serve({ '/check': { body: '<html><body><iframe id="main-iframe" src="/_Incapsula_Resource?x=1"></iframe></body></html>' }, '/nothing': { body: '<html><body></body></html>' } }, async (base) => {
+    assert.equal((await fetchPage(base + '/check')).problem, 'blocked');
+    assert.equal((await fetchPage(base + '/nothing')).problem, 'empty');
+  });
+});
+
 test('a missing page is named, and does not start a browser', async () => {
   await serve({}, async (base, hits) => {
     const page = await fetchOrScrape(base + '/gone');
@@ -99,6 +106,22 @@ test('Chrome: waits for late text, reads shadow roots, and reports the real stat
     assert.match(late.markdown, /# Loaded\n\nReadable content/);
     assert.match(shadow.markdown, /## In the shadow/);
     assert.deepEqual([refused.ok, refused.status, refused.problem], [false, 403, 'blocked']);
+  });
+});
+
+test('Chrome: a short page that fills in the rest by script is read whole, and a short complete one stays as it is', chrome, async () => {
+  const some = 'A few lines of a footer that every page of this site has, and nothing about the person. '.repeat(4);
+  await serve({
+    '/member': { body: `<body><div id="card"></div><p>${some}</p><script>setTimeout(() => { document.getElementById('card').innerHTML = '<h1>Renee</h1><p>${'Advice on brand and grants. '.repeat(20)}</p>'; }, 200)</script></body>` },
+    '/note': { body: `<body><h1>Note</h1><p>${some}</p><script>window.x = 1</script></body>` },
+  }, async (base) => {
+    const member = await fetchOrScrape(base + '/member');
+    assert.equal(member.rendered, true);
+    assert.match(member.markdown, /# Renee/);
+    const note = await fetchOrScrape(base + '/note');
+    assert.match(note.markdown, /# Note/);
+    const off = await fetchOrScrape(base + '/member', { allowRender: false });
+    assert.equal(off.rendered, false);
   });
 });
 

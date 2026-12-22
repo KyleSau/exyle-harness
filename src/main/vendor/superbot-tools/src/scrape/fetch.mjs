@@ -102,8 +102,12 @@ async function readDocumentHere(name, bytes) {
   }
 }
 
-function looksLikeWall(status, page) {
+// A wall can come with status 200 and no words at all, only the check in a frame or a script.
+const WALL_MARKUP = /_Incapsula_Resource|captcha-delivery\.com|px-captcha/i;
+
+function looksLikeWall(status, page, html = '') {
   if (WALL_STATUS.has(status)) return true;
+  if (page.size < 40 && html.length < 20000 && WALL_MARKUP.test(html)) return true;
   return page.size < 1500 && (WALL_TEXT.test(page.title) || WALL_TEXT.test(page.text));
 }
 
@@ -206,7 +210,7 @@ export async function fetchPage(url, options = {}) {
       const text = /html|xml/i.test(contentType) ? decodeEntities(html).trim() : html.trim();
       page = { title: '', description: '', markdown: text, text, links: [], size: text.length };
     }
-    last = { response, html, ident, page, finalUrl, contentType, wall: !kind && looksLikeWall(response.status, page) };
+    last = { response, html, ident, page, finalUrl, contentType, wall: !kind && looksLikeWall(response.status, page, html) };
     if (!last.wall) break;
   }
   if (!last) throw failed;
@@ -300,7 +304,7 @@ export async function scrapeJsPage(url, options = {}) {
   const { maxChars = 400000, raw = false, images = false } = options;
   const got = await openInChrome(url, options);
   const page = readPage(got.html, got.finalUrl || url, { raw, images });
-  const wall = looksLikeWall(got.status, page);
+  const wall = looksLikeWall(got.status, page, got.html);
   return judge({
     url,
     finalUrl: got.finalUrl || url,
@@ -356,7 +360,10 @@ export async function fetchOrScrape(url, options = {}) {
   if (page && (page.document || page.problem === 'not-text')) return page;
   const missing = page && (page.status === 404 || page.status === 410);
   const thin = !page || page.wall || page.needsScript || (!page.ok && !missing) || (!missing && Math.min(page.size, page.prose ?? page.size) < minTextChars && /<script\b/i.test(page.html));
-  if (thin && allowRender && !/ENOTFOUND/.test(String(failure?.cause?.code))) {
+  // A page that reads as a few lines but carries scripts often fills in the rest itself. The browser's reading is only
+  // taken when it has as much text, so a short page that is complete stays as it was read.
+  const short = page && page.ok && !page.problem && page.size < 1000 && /<script\b/i.test(page.html);
+  if ((thin || short) && allowRender && !/ENOTFOUND/.test(String(failure?.cause?.code))) {
     try {
       const rendered = await scrapeJsPage(url, renderOptions);
       page = page ? better(page, rendered) : rendered;

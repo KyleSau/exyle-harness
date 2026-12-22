@@ -56,11 +56,13 @@ We measured it on Firecrawl's public `scrape-content-dataset-v1`, scored by F1 (
 
 | Test | This reader | Firecrawl |
 | --- | ---: | ---: |
-| Same saved HTML, 146 pages not used for tuning | **0.671** | 0.633 (open source, default settings) |
-| Live pages, 95 | 0.532 | **0.613** (hosted service) |
+| Same saved HTML, 146 pages not used for tuning | **0.675** | 0.633 (open source, default settings) |
+| Live pages, all 95 | 0.553 | **0.613** (hosted service) |
+| Live pages that let both readers in, 83 | 0.610 | 0.626 (hosted service) |
 
-So it extracts text better than Firecrawl's open-source parser, but the hosted service still does better on live pages,
-partly because it gets into sites that block us. No Firecrawl code is used here.
+So it extracts text better than Firecrawl's open-source parser. The hosted service still does better on live pages, mostly
+because 11 of the 95 sites refused this reader and 1 refused Firecrawl. Where both got in, the difference is too small to
+call. Some fixes came from looking at these 95 pages, so the live scores may flatter this reader a little. No Firecrawl code is used here.
 
 ## Layout
 

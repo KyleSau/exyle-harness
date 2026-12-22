@@ -106,6 +106,25 @@ test('an app shell is reported, and the text in its data is read', () => {
   assert.deepEqual([ld.meta.published, ld.meta.author], ['2026-01-02', 'A. Writer']);
 });
 
+test('a page is never stripped down to nothing: its side parts, then its menus, are taken back', () => {
+  const side = `<div class="page"><p>Education</p><aside class="sidebar"><ul>${['Japanese classes', 'Courses for undergraduate students', 'Pre-sessional intensive training', 'Study support'].map((x) => `<li><a href="/x">${x}</a><p>How to join, with dates and rooms.</p></li>`).join('')}</ul></aside></div>`;
+  assert.match(md(side), /Pre-sessional intensive training/);
+  const menus = `<nav>${Array.from({ length: 30 }, (_, i) => `<a href="/${i}">Match number ${i}</a>`).join(' ')}</nav>`;
+  assert.match(md(menus), /Match number 7/);
+  // With an article there, the same parts stay out.
+  assert.doesNotMatch(md(`${side}${menus}<article><h1>Real text</h1><p>${words(40)}</p></article>`), /Match number 7|Pre-sessional/);
+});
+
+test('an article the page only sends as data is put under its headline, once', () => {
+  const story = Array.from({ length: 60 }, (_, i) => `sentence${i} about subject${i} written plainly`).join('. ');
+  const ld = `<script type="application/ld+json">${JSON.stringify({ '@type': 'NewsArticle', headline: 'Law panel', articleBody: story })}</script>`;
+  const around = `<div><h1>Law panel</h1><p>April 20, 2012</p><p>${'Trending elsewhere today. '.repeat(30)}</p></div>`;
+  const out = md(ld + around);
+  assert.ok(out.indexOf('# Law panel') < out.indexOf('sentence5 about') && out.indexOf('sentence5 about') < out.indexOf('April 20, 2012'), out.slice(0, 200));
+  const shown = md(`${ld}<div><h1>Law panel</h1><p>${story}</p></div>`);
+  assert.equal(shown.split('sentence5 about').length, 2, 'text that is on the page is not repeated');
+});
+
 test('formulas are read once, as TeX', () => {
   const out = md('<p>Energy is <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E=mc^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true">E=mc2</span></span>.</p>');
   assert.equal(out, 'Energy is $E=mc^2$.');
