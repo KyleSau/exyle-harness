@@ -125,6 +125,13 @@ test('an article the page only sends as data is put under its headline, once', (
   assert.equal(shown.split('sentence5 about').length, 2, 'text that is on the page is not repeated');
 });
 
+test('no space is put between words that are written without one', () => {
+  assert.equal(readPage('<p><a href="/a">军用</a><a href="/b">无人机</a><span>是由遥控</span><b>设备</b></p>').text, '军用无人机是由遥控设备');
+  assert.match(md('<p><a href="/a">軍用</a><a href="/b">無人機</a></p>'), /\[軍用\]\([^)]*\)\[無人機\]/);
+  assert.equal(readPage('<p><span>Price</span><b>Free</b></p>').text, 'Price Free');
+  assert.equal(readPage('<p><span>价格</span><b>Free</b></p>').text, '价格 Free');
+});
+
 test('formulas are read once, as TeX', () => {
   const out = md('<p>Energy is <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E=mc^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true">E=mc2</span></span>.</p>');
   assert.equal(out, 'Energy is $E=mc^2$.');

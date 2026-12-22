@@ -175,6 +175,11 @@ function tex(el) {
   return oneLine(note ? rawText(note) : el.attrs.alttext || '');
 }
 
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+const firstLetter = (s) => /[\p{L}\p{N}]/u.exec(s.slice(0, 40))?.[0] || '';
+/** The last letter of the text so far, looking past the address when it ends in a link. */
+const lastLetter = (s) => { const t = s.slice(-600).replace(/\]\([^()\s]*\)$/, ''); return /[\p{L}\p{N}](?=[^\p{L}\p{N}]*$)/u.exec(t)?.[0] || ''; };
+
 function inline(el, ctx) {
   let out = '';
   let prev = null; // the last element child, when nothing but it came before
@@ -206,7 +211,8 @@ function inline(el, ctx) {
       default: s = hasBlock(c) ? ' ' + inline(c, ctx) + ' ' : inline(c, ctx);
     }
     // Two elements side by side with no space between them are two pieces of text to a reader: a label and its value.
-    if (prev && s && /[\p{L}\p{N}%)\]*]$/u.test(out) && /^[\p{L}\p{N}[$€£*(]/u.test(s) && prev.size > 1) out += ' ';
+    // Chinese, Japanese and Thai put no space between words, so there it would break one in two.
+    if (prev && s && /[\p{L}\p{N}%)\]*]$/u.test(out) && /^[\p{L}\p{N}[$€£*(]/u.test(s) && prev.size > 1 && !(UNSPACED.test(lastLetter(out)) && UNSPACED.test(firstLetter(s)))) out += ' ';
     out += s;
     prev = s ? { size: s.length } : prev;
   }
