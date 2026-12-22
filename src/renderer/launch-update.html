@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>Exyle</title>
+  <link rel="stylesheet" href="launch-update.css" />
+</head>
+<body>
+  <div class="drag" aria-hidden="true"></div>
+  <main class="stage" aria-live="polite">
+    <div class="mark" aria-hidden="true">
+      <div class="halo"></div>
+      <div class="ring"></div>
+      <svg class="logo" viewBox="0 0 48 48" fill="none">
+        <defs>
+          <linearGradient id="iris" x1="0" y1="0" x2=".92" y2="1">
+            <stop stop-color="#e1e4ff"/><stop offset=".52" stop-color="#b3afff"/><stop offset="1" stop-color="#9583ff"/>
+          </linearGradient>
+          <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+            <stop offset=".5" stop-color="#fff" stop-opacity=".75"/>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+          <clipPath id="shape">
+            <path d="M0 5h9c4.4 0 6.6 1.3 9.3 4.6l2.1 2.6-7.9 9.8L0 5Zm48 38h-9c-4.4 0-6.6-1.3-9.3-4.6l-2.1-2.6 7.9-9.8L48 43ZM0 43l26.6-33C29.4 6.5 32.1 5 37 5h11L21.4 38c-2.8 3.5-5.5 5-10.4 5H0Z"/>
+          </clipPath>
+        </defs>
+        <path class="part p1" fill="url(#iris)" d="M0 5h9c4.4 0 6.6 1.3 9.3 4.6l2.1 2.6-7.9 9.8L0 5Z"/>
+        <path class="part p2" fill="url(#iris)" d="M48 43h-9c-4.4 0-6.6-1.3-9.3-4.6l-2.1-2.6 7.9-9.8L48 43Z"/>
+        <path class="part p3" fill="url(#iris)" d="M0 43l26.6-33C29.4 6.5 32.1 5 37 5h11L21.4 38c-2.8 3.5-5.5 5-10.4 5H0Z"/>
+        <g clip-path="url(#shape)"><rect class="sweep" x="-30" y="-10" width="22" height="68" fill="url(#sheen)" transform="rotate(20 24 24)"/></g>
+      </svg>
+    </div>
+
+    <h1 id="title">Exyle is updating</h1>
+    <p id="line" class="line">Getting the new version</p>
+    <p id="note" class="note">Exyle opens again by itself when it is done.</p>
+
+    <div class="progress" id="progress">
+      <span class="pct" id="pct">0%</span>
+      <div class="track" role="progressbar" aria-labelledby="line" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar">
+        <div class="fill" id="fill"></div>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button type="button" id="retry" hidden>Try again</button>
+      <button type="button" id="open" class="quiet" hidden>Open Exyle without updating</button>
+      <button type="button" id="quit">Quit</button>
+    </div>
+  </main>
+  <script src="launch-update.js"></script>
+</body>
+</html>

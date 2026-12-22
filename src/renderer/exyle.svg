@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 146 100" fill="none" role="img" aria-label="Exyle">
+  <defs>
+    <linearGradient id="iris" x1="0" y1="0" x2=".92" y2="1">
+      <stop stop-color="#e1e4ff"/><stop offset=".52" stop-color="#b3afff"/><stop offset="1" stop-color="#9583ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#iris)" d="M0 0H28L46 29 63 0H89L105 28 119 0H146L117 51V100H92V51L76 22 60 48 87 100H59L44 71 27 100H0L30 49Z"/>
+</svg>

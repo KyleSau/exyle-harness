@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="matrix">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>Swarm viewer demo</title>
+  <!-- The redesign's CSS (copied from its snapshot), then the swarm styles from the renderer. -->
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="activity.css" />
+  <link rel="stylesheet" href="appearance.css" />
+  <link rel="stylesheet" href="../../src/renderer/swarm.css" />
+  <link rel="stylesheet" href="demo.css" />
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-exyle" viewBox="0 0 146 100"><path d="M0 0H28L46 29 63 0H89L105 28 119 0H146L117 51V100H92V51L76 22 60 48 87 100H59L44 71 27 100H0L30 49Z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9.4 4 .5-2h4.2l.5 2 2.3 1.3 2-.6L21 8.3 19.5 10v4L21 15.7l-2.1 3.6-2-.6-2.3 1.3-.5 2H9.9l-.5-2-2.3-1.3-2 .6L3 15.7 4.5 14v-4L3 8.3l2.1-3.6 2 .6Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20c2 0 3-1.5 2.1-3.3-.9-1.9.3-3.7 2.4-3.7H18c2.4 0 4-1.7 4-4.1C22 5.8 17.7 2 12 2Z"/><path d="M6.5 12h.1m2-4.1h.1M13 6.7h.1m4.1 2.8h.1" stroke-width="2.7"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 18.5C3 17 2.5 15 2.5 12a9.5 9 0 1 1 9.5 9 11 11 0 0 1-5-1l-4 1Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21 11-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8L13.2 3.2a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6L15 6.6"/></symbol>
+  </svg>
+
+  <div id="app" class="app no-panel">
+    <header class="titlebar">
+      <div class="brand">
+        <svg class="mark" aria-hidden="true"><use href="#i-exyle"/></svg>Exyle
+        <button class="icon-btn" type="button" aria-label="Toggle tasks"><svg aria-hidden="true"><use href="#i-panel"/></svg></button>
+      </div>
+      <div class="crumbs">
+        <button id="folder" class="chip-btn" type="button"><svg aria-hidden="true"><use href="#i-folder"/></svg><span>exyle-web</span></button>
+        <svg aria-hidden="true"><use href="#i-chevron"/></svg>
+        <h1 class="title">Rework the settings pages</h1>
+      </div>
+      <div id="tb-actions" class="tb-actions">
+        <button class="icon-btn" type="button" aria-label="Choose theme"><svg aria-hidden="true"><use href="#i-palette"/></svg></button>
+        <button class="icon-btn" type="button" aria-label="Account and system"><svg aria-hidden="true"><use href="#i-panel"/></svg></button>
+        <button class="icon-btn" type="button" aria-label="Settings"><svg aria-hidden="true"><use href="#i-settings"/></svg></button>
+      </div>
+    </header>
+
+    <aside class="side" aria-label="Tasks">
+      <button id="new-task" class="btn wide" type="button"><svg aria-hidden="true"><use href="#i-plus"/></svg>New task<kbd>Ctrl N</kbd></button>
+      <label class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="Search tasks" aria-label="Search tasks" /><kbd>Ctrl K</kbd></label>
+      <nav class="tasks" aria-label="Task history">
+        <div class="side-label">Today</div>
+        <div class="demo-tasks">
+          <button class="task-btn on" type="button"><svg aria-hidden="true"><use href="#i-chat"/></svg><span class="task-title">Rework the settings pages</span></button>
+          <button class="task-btn" type="button"><svg aria-hidden="true"><use href="#i-chat"/></svg><span class="task-title">Why is the build slow on Windows</span></button>
+          <button class="task-btn" type="button"><svg aria-hidden="true"><use href="#i-chat"/></svg><span class="task-title">Release notes for 1.4</span></button>
+          <button class="task-btn" type="button"><svg aria-hidden="true"><use href="#i-chat"/></svg><span class="task-title">Fix flaky upload test</span></button>
+        </div>
+      </nav>
+    </aside>
+
+    <main id="main" class="main">
+      <section id="thread" class="thread" aria-label="Current task">
+        <div class="msg user"><div class="bubble">Rework the settings pages: split them into tabs, move the theme picker, add keyboard shortcuts, and cover it all with tests.</div></div>
+      </section>
+      <div class="composer">
+        <div class="demo-placeholder">Ask a follow-up</div>
+        <div class="composer-bar">
+          <button class="icon-btn" type="button" aria-label="Attach"><svg aria-hidden="true"><use href="#i-paperclip"/></svg></button>
+          <span class="grow"></span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../../src/renderer/highlight.js"></script>
+  <script src="../../src/renderer/markdown.js"></script>
+  <script src="../../src/renderer/swarm-board.js"></script>
+  <script src="../../src/renderer/swarm-view.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>

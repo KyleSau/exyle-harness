@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: exyle-media:; media-src exyle-media:; connect-src exyle-media: blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>Exyle</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="activity.css" />
+  <link rel="stylesheet" href="answer.css" />
+  <link rel="stylesheet" href="inspector.css" />
+  <link rel="stylesheet" href="appearance.css" />
+  <link rel="stylesheet" href="skills.css" />
+  <link rel="stylesheet" href="swarm.css" />
+  <link rel="stylesheet" href="workspace.css" />
+  <link rel="stylesheet" href="task-controls.css" />
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-exyle" viewBox="0 0 146 100"><path d="M0 0H28L46 29 63 0H89L105 28 119 0H146L117 51V100H92V51L76 22 60 48 87 100H59L44 71 27 100H0L30 49Z"/></symbol>
+    <linearGradient id="phosphor" x1="0" y1="0" x2=".4" y2="1">
+      <stop class="hot"/><stop offset=".5" class="lit"/><stop offset="1" class="cool"/>
+    </linearGradient>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9.4 4 .5-2h4.2l.5 2 2.3 1.3 2-.6L21 8.3 19.5 10v4L21 15.7l-2.1 3.6-2-.6-2.3 1.3-.5 2H9.9l-.5-2-2.3-1.3-2 .6L3 15.7 4.5 14v-4L3 8.3l2.1-3.6 2 .6Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 8 4v5c0 5-3 8-8 11-5-3-8-6-8-11V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-computer" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="M3.5 8.5a6 6 0 0 1 0 7M20.5 8.5a6 6 0 0 0 0 7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20c2 0 3-1.5 2.1-3.3-.9-1.9.3-3.7 2.4-3.7H18c2.4 0 4-1.7 4-4.1C22 5.8 17.7 2 12 2Z"/><path d="M6.5 12h.1m2-4.1h.1M13 6.7h.1m4.1 2.8h.1" stroke-width="2.7"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.1m4 0h.1m4 0h.1M7 14h10"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 18.5C3 17 2.5 15 2.5 12a9.5 9 0 1 1 9.5 9 11 11 0 0 1-5-1l-4 1Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 12h8m-8 4h5"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16 13-13a2.8 2.8 0 0 1 4 4L8 20l-6 2ZM14 6l4 4M13 21h8"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5q-8 9.5 0 19 8-9.5 0-19Z"/></symbol>
+    <symbol id="i-think" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Zm1 4h4"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4.5 18 3-9H22"/></symbol>
+    <symbol id="i-stack" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-swarm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="5.5" r="1.9"/><circle cx="19" cy="5.5" r="1.9"/><circle cx="5" cy="18.5" r="1.9"/><circle cx="19" cy="18.5" r="1.9"/><path d="M6.5 6.8l3.6 3.4M17.5 6.8l-3.6 3.4M6.5 17.2l3.6-3.4M17.5 17.2l-3.6-3.4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+    <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M15 9.5V6a3 3 0 0 0-5.7-1.3M9 9v2.5a3 3 0 0 0 4.9 2.3M5.5 11.5a6.5 6.5 0 0 0 10.7 5M18.4 13a6.5 6.5 0 0 0 .1-1.5M12 18v3M4 4l16 16"/></symbol>
+  </svg>
+  <div id="app" class="app no-panel">
+    <header class="titlebar">
+      <div class="brand">
+        <svg class="mark" aria-hidden="true"><use href="#i-exyle"/></svg>Exyle
+        <button id="toggle-side" class="icon-btn" type="button" title="Toggle tasks (Ctrl+B)" aria-label="Toggle tasks" aria-expanded="true" aria-controls="sidebar">
+          <svg aria-hidden="true"><use href="#i-panel"/></svg>
+        </button>
+      </div>
+      <div class="crumbs">
+        <button id="folder" class="chip-btn" type="button" title="Change working folder">
+          <svg aria-hidden="true"><use href="#i-folder"/></svg><span id="folder-path"></span>
+        </button>
+        <svg aria-hidden="true"><use href="#i-chevron"/></svg>
+        <h1 id="title" class="title">New chat</h1>
+      </div>
+      <div class="tb-actions">
+          <button id="remote-mark" class="chip-btn remote-mark" type="button" hidden>
+            <svg aria-hidden="true"><use href="#i-remote"/></svg><span id="remote-mark-text">Remote</span><span id="remote-count" class="remote-count" hidden></span>
+          </button>
+        <span id="remote-chip" class="chip" title="A phone or another computer of your account is watching this app through exyle.ai and can control it" hidden>Remote connected</span>
+        <button id="tokens-chip" type="button" class="chip" title="Tokens left · Account and system" aria-controls="panel" aria-expanded="false" hidden><svg aria-hidden="true"><use href="#i-stack"/></svg><span id="balance"></span></button>
+        <button id="theme" class="icon-btn" type="button" title="Choose theme" aria-label="Choose theme" popovertarget="theme-picker">
+          <svg aria-hidden="true"><use href="#i-palette"/></svg>
+        </button>
+        <div id="theme-picker" popover="auto" role="radiogroup" aria-label="Theme"></div>
+        <button id="toggle-panel" class="icon-btn" type="button" title="System monitor" aria-label="System monitor" aria-controls="panel" aria-pressed="false">
+          <svg aria-hidden="true"><use href="#i-pulse"/></svg>
+        </button>
+        <button id="quick-settings" class="icon-btn" type="button" title="Settings (Ctrl+,)" aria-label="Settings" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#i-settings"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <aside id="sidebar" class="side" aria-label="Tasks">
+      <button id="new-task" class="btn wide" type="button" aria-keyshortcuts="Control+N" title="Start a chat without a project folder"><svg aria-hidden="true"><use href="#i-plus"/></svg>New chat<kbd>Ctrl N</kbd></button>
+      <button id="open-folder" class="btn wide ghost" type="button" title="Work on a folder on this computer: Code and Plan read and change its files"><svg aria-hidden="true"><use href="#i-folder"/></svg>Open folder…</button>
+      <label class="search">
+        <svg aria-hidden="true"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="Search" aria-label="Search tasks, settings and actions" aria-controls="tasks" aria-keyshortcuts="Control+K" autocomplete="off" />
+        <kbd>Ctrl K</kbd>
+      </label>
+      <button id="active-filter" type="button" class="chip-btn" aria-pressed="false" aria-controls="tasks" hidden>
+        <svg aria-hidden="true"><use href="#i-pulse"/></svg><span id="active-count"></span><span id="waiting-count"></span>
+      </button>
+      <nav id="tasks" class="tasks" aria-label="Task history"></nav>
+      <div id="side-note" class="side-note" role="status" hidden><span id="side-note-text"></span><button id="side-note-undo" class="btn ghost" type="button">Undo</button></div>
+      <div class="side-foot">
+      <label id="computer-pick" class="chip-btn select-chip computer-pick" hidden>
+        <svg aria-hidden="true"><use href="#i-computer"/></svg>
+        <select id="computer" aria-label="Computer"><option value="">This computer</option></select>
+        <svg aria-hidden="true" class="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
+        <button id="open-settings" class="icon-btn" type="button" aria-keyshortcuts="Control+," aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#i-settings"/></svg>Settings<kbd>Ctrl ,</kbd>
+        </button>
+        <div class="side-row" role="status">
+          <span id="engine-dot" class="dot" aria-hidden="true"></span>
+          <span id="engine-text" class="dim small">Starting…</span>
+        </div>
+      </div>
+    </aside>
+    <div id="side-grip" class="col-grip" role="separator" aria-orientation="vertical" aria-controls="sidebar" aria-label="Width of the tasks list" tabindex="0" title="Drag to resize. Double-click for the standard width."></div>
+
+    <main id="main" class="main">
+      <section id="connect" class="connect" hidden>
+        <canvas id="connect-rain" aria-hidden="true"></canvas>
+        <div class="connect-card">
+          <svg class="connect-logo mark" aria-hidden="true"><use href="#i-exyle"/></svg>
+          <div id="connect-start">
+            <h2>Sign in to Exyle</h2>
+            <p class="dim">Choose Connect on exyle.ai to link this computer to your account.</p>
+            <button id="signin" class="btn primary wide" type="button">Sign in with your browser
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 18 6M8 6h10v10"/></svg>
+            </button>
+          </div>
+          <div id="connect-wait" hidden>
+            <h2>Finish in your browser</h2>
+            <p class="dim">A page on <strong id="signin-host">exyle.ai</strong> has opened. Sign in there if it asks, then choose Connect.</p>
+            <div class="row"><span class="spinner" aria-hidden="true"></span><span class="dim small" role="status">Waiting for your browser…</span><span class="grow"></span><button id="signin-cancel" class="btn ghost" type="button">Cancel</button></div>
+            <p class="dim small signin-help">Browser didn't open? <button id="signin-copy" class="link-btn" type="button">Copy the sign-in link</button> and open it in a browser on this computer. It works only here.</p>
+          </div>
+          <p id="connect-error" class="error" role="alert" hidden></p>
+        </div>
+      </section>
+
+      <section id="trust" class="connect trust" aria-labelledby="trust-heading" hidden>
+        <div class="connect-card">
+          <h2 id="trust-heading">This folder brings its own agent settings</h2>
+          <p class="dim">Exyle has not started in it. These files can hold programs that run without asking once Exyle starts work here, and they can answer Exyle's approval questions for you.</p>
+          <ul id="trust-list" class="trust-list mono"></ul>
+          <p class="dim small">Go on only if they are yours or come from someone you trust.</p>
+          <div class="row">
+            <button id="trust-yes" class="btn ghost" type="button">Trust them and start</button>
+            <span class="grow"></span>
+            <button id="trust-other" class="btn primary" type="button">Choose another folder</button>
+          </div>
+          <p id="trust-error" class="error" role="alert" hidden></p>
+        </div>
+      </section>
+
+      <section id="engine-warning" class="engine-warning" role="status" hidden>
+        <p id="engine-message"></p><button id="restart" type="button" class="btn">Restart agent</button>
+      </section>
+      <section id="thread" class="thread" aria-label="Current task" aria-live="polite" hidden></section>
+      <div id="empty" class="empty" hidden>
+        <div class="signal" aria-hidden="true">
+          <canvas id="matrix"></canvas>
+        </div>
+        <h2 id="empty-title">What should we work on?</h2>
+      </div>
+
+      <div id="run-line" hidden>
+        <div class="working" role="status" hidden>
+          <span class="spinner" aria-hidden="true"></span><span id="phase"></span>
+        </div>
+        <span id="elapsed" hidden></span>
+        <canvas id="trace" aria-hidden="true"></canvas>
+        <div id="task-cost" class="task-cost" title="Estimated tokens used by this task" hidden>
+          <svg aria-hidden="true"><use href="#i-stack"/></svg><span id="spent"></span>
+        </div>
+      </div>
+      <form id="composer" class="composer" autocomplete="off" hidden>
+        <div id="attachments" class="attachments" hidden></div>
+        <textarea id="input" rows="1" placeholder="Ask Exyle to work on a task…" aria-label="Message"></textarea>
+        <div class="composer-bar">
+          <button id="attach" class="icon-btn" type="button" title="Attach files" aria-label="Attach files">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 8-6 6a2 2 0 0 0 3 3l7-7a4 4 0 0 0-6-6l-8 8a6 6 0 0 0 9 9l8-8"/></svg>
+          </button>
+          <button id="task-options" class="icon-btn" type="button" aria-controls="task-tools" aria-expanded="false" aria-label="Task options" title="Permissions and Swarm">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+          </button>
+          <div id="task-tools" hidden>
+            <div class="tool-choices">
+              <label id="control-chip" class="chip-btn select-chip" title="Permissions for all tasks on this computer">
+                <svg aria-hidden="true"><use href="#i-shield"/></svg>
+                <span class="control-scope">All tasks</span>
+                <select id="control-quick" aria-label="Permissions for all tasks on this computer">
+                  <option value="off">Read only</option>
+                  <option value="ask">Ask first</option>
+                  <option value="always">Don't ask</option>
+                  <option value="remote" hidden>Set remotely</option>
+                </select>
+                <svg aria-hidden="true" class="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+              </label>
+              <button id="swarm-chip" class="chip-btn swarm-chip" type="button" aria-pressed="false" title="Swarm: split a big task across several agents that work at once">
+                <svg aria-hidden="true"><use href="#i-swarm"/></svg>Swarm
+              </button>
+            </div>
+            <span id="tool-note" class="dim small"></span>
+            <span id="swarm-note" class="dim small"></span>
+          </div>
+          <span class="grow"></span>
+          <label id="mode-chip" class="chip-btn select-chip" title="Choose what Exyle can do in this project">
+            <select id="mode" aria-label="Mode">
+              <button type="button"><selectedcontent></selectedcontent></button>
+              <option value="chat">Chat<small>Talk without using project files</small></option>
+              <option value="build">Code<small>Edit files and run commands</small></option>
+              <option value="debug">Debug<small>Reproduce, fix and test a bug</small></option>
+              <option value="plan">Plan<small>Read files and propose changes</small></option>
+              <option value="loop">Loop<small>Repeat the task until you stop it</small></option>
+            </select>
+            <svg aria-hidden="true" class="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </label>
+          <label id="model-chip" class="chip-btn select-chip" title="Model">
+            <select id="model" aria-label="Model"></select>
+            <svg aria-hidden="true" class="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+          </label>
+          <!-- Dictation (dictation-ui.js): speak, and the words go into the box; nothing is sent until you send it. -->
+          <button id="dictate" class="icon-btn dictate" type="button" aria-label="Dictate" aria-pressed="false" title="Dictate: speak, and the words go into the box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+          </button>
+          <button id="stop" class="btn round danger" type="button" aria-label="Stop" title="Stop">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>
+          </button>
+          <!-- As in ChatGPT: with the message box empty, the round button starts a voice chat; typing turns it back into Send. -->
+          <button id="talk" class="btn round primary talk" type="button" aria-label="Voice chat with Exa" title="Voice chat: talk out loud with Exa" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></svg>
+          </button>
+          <button id="send" class="btn round primary" type="submit" aria-label="Send" title="Send (Enter)">
+            <span aria-hidden="true" class="spinner"></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg>
+          </button>
+        </div>
+      </form>
+      <section id="voice" class="voice-call" aria-label="Call with Exa" hidden>
+        <div id="voice-card" class="voice-card" hidden>
+          <canvas id="voice-canvas" class="voice-canvas" role="img" aria-label="Exa"></canvas>
+          <p id="voice-card-note" class="voice-card-note dim small" hidden></p>
+          <p id="voice-credit" class="voice-credit dim" hidden></p>
+        </div>
+        <div class="voice-bar">
+          <span id="voice-orb" class="voice-orb" aria-hidden="true"></span>
+          <p class="voice-what"><strong id="voice-state" class="voice-state" role="status">Starting</strong><span id="voice-time" class="voice-time"></span></p>
+          <span class="grow"></span>
+          <button id="voice-exa" class="chip-btn voice-exa" type="button" aria-pressed="false" aria-controls="voice-card" title="Show Exa's character above the call" hidden>Show Exa</button>
+          <button id="voice-mute" class="icon-btn voice-mute" type="button" aria-pressed="false" aria-label="Mute" title="Mute">
+            <svg class="on" aria-hidden="true"><use href="#i-mic"/></svg><svg class="off" aria-hidden="true"><use href="#i-mic-off"/></svg>
+          </button>
+          <button id="voice-end" class="btn voice-end" type="button">End</button>
+        </div>
+        <p class="voice-note dim small">You are talking with an AI. Your voice goes to exyle's voice service, and the words are kept in this chat.</p>
+      </section>
+      <div class="starters" id="starters" hidden>
+        <a class="starter" data-place="chat" id="exa-text" href="https://exyle.ai/#exa" target="_blank" rel="noopener noreferrer" title="Open Exa’s text chat in your browser. Your draft stays here.">
+          <svg aria-hidden="true"><use href="#i-chat"/></svg>Chat with Exa<svg class="external" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg><span class="sr-only"> in your browser</span>
+        </a>
+        <button class="starter" type="button" data-place="chat" data-prompt="Make a picture of a lighthouse at dusk, as an oil painting.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m4 19 5-5 2 2 5-6 5 6"/></svg>Make a picture
+        </button>
+        <button class="starter" type="button" data-place="chat" data-prompt="What is happening in the news today? Search the web and give me the main stories.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>Search the web
+        </button>
+        <button class="starter" type="button" data-place="chat" data-voice="1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"/></svg>Talk with Exa
+        </button>
+        <button class="starter" type="button" data-place="project" data-prompt="Look through the working folder and give me a short guide to its contents.">
+          <svg aria-hidden="true"><use href="#i-folder"/></svg>Explore this folder
+        </button>
+        <button class="starter" type="button" data-place="project" data-prompt="Review my latest changes for bugs and suggest focused improvements. Don’t edit any files.">
+          <svg aria-hidden="true"><use href="#i-search"/></svg>Review changes
+        </button>
+        <button class="starter" type="button" data-place="project" data-prompt="Help me plan a feature. Start by asking me what I want to build.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6h10M11 12h10M11 18h10M3 6l1.5 1.5L8 4M3 12l1.5 1.5L8 10M3 18l1.5 1.5L8 16"/></svg>Plan a feature
+        </button>
+      </div>
+      <p id="composer-error" class="error" role="alert" hidden></p>
+
+    </main>
+
+    <div id="panel-grip" class="col-grip" role="separator" aria-orientation="vertical" aria-controls="panel" aria-label="Width of the side panel" tabindex="0" title="Drag to resize. Double-click for the standard width."></div>
+    <aside id="panel" class="panel" aria-label="Account and system monitor">
+      <section aria-labelledby="account-title">
+        <div class="inspector-head">
+          <h2 id="account-title">
+            <svg aria-hidden="true"><use href="#i-user"/></svg>
+            Account
+          </h2>
+          <button id="refresh-me" type="button" aria-label="Refresh account" title="Refresh account">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-5L3 9m0-5v5h5m-4 4a8 8 0 0 0 14 5l3-3m0 5v-5h-5"/></svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+        <div id="account"><span class="dim small">Not connected.</span></div>
+      </section>
+      <section aria-labelledby="system-title">
+        <div class="inspector-head">
+          <h2 id="system-title">
+            <svg aria-hidden="true"><use href="#i-pulse"/></svg>
+            System monitor
+          </h2>
+          <span id="sys-at" class="dim" title="Last system update"></span>
+        </div>
+        <div id="system"><span class="dim small">Reading system usage…</span></div>
+      </section>
+    </aside>
+  </div>
+
+  <dialog id="voice-consent" class="modal" aria-labelledby="voice-consent-title">
+    <form method="dialog" class="modal-body">
+      <h2 id="voice-consent-title">Voice with Exa</h2>
+      <p>Exa is an AI voice companion. While a call is on, the sound of your microphone goes to exyle's voice service, which answers out loud. What you both say is kept as text in the chat on this computer, like typed messages; the sound is not saved in this app. Each account has a few minutes of voice a day.</p>
+      <p>Exa can make pictures for you during a call; each uses a free picture of the day or your exyle allowance, as in a chat.</p>
+      <p><strong>By choosing Use microphone, you confirm you are 18 or older and agree to this processing.</strong></p>
+      <p class="dim small">Mute pauses your microphone. End stops the call.</p>
+      <div class="row modal-actions">
+        <span class="grow"></span>
+        <button value="cancel" class="btn ghost" type="submit">Cancel</button>
+        <button id="voice-consent-yes" class="btn primary" type="button">Use microphone</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="restore-box" class="modal" aria-labelledby="restore-title" aria-describedby="restore-scope">
+    <form method="dialog" class="modal-body">
+      <h2 id="restore-title"></h2>
+      <p id="restore-scope"></p>
+      <code id="restore-folder" dir="ltr"></code>
+      <p id="restore-warning">This affects the whole project. Changes from other tasks or edits you made yourself may be overwritten or deleted. Exyle saves a recovery copy before restoring.</p>
+      <p class="small dim" id="restore-count"></p>
+      <ul id="restore-files" tabindex="0" aria-label="Files affected"></ul>
+      <div class="row modal-actions">
+        <span class="grow"></span>
+        <button id="restore-cancel" value="no" class="btn ghost" type="submit" autofocus>Cancel</button>
+        <button id="restore-apply" value="yes" class="btn danger" type="submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-box" class="modal" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog" class="modal-body">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="row modal-actions">
+        <span class="grow"></span>
+        <button id="confirm-no" value="no" class="btn ghost" type="submit">Cancel</button>
+        <button id="confirm-yes" value="yes" class="btn primary" type="submit">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings" class="modal" aria-labelledby="settings-heading">
+    <form method="dialog" class="modal-body">
+      <div class="settings-head">
+        <h2 id="settings-heading">Settings</h2>
+        <button class="icon-btn" type="submit" value="cancel" aria-label="Close settings" title="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="settings-layout">
+        <div role="tablist" aria-label="Settings" aria-orientation="vertical">
+          <button type="button" role="tab" id="agent-tab" autofocus aria-controls="agent-options" aria-selected="true"><svg aria-hidden="true"><use href="#i-shield"/></svg>Agent</button>
+          <button type="button" role="tab" id="general-tab" aria-controls="general-options" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-bell"/></svg>General</button>
+          <button type="button" role="tab" id="appearance-tab" aria-controls="appearance-options" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-palette"/></svg>Appearance</button>
+          <button type="button" role="tab" id="workspace-tab" aria-controls="workspace-options" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-folder"/></svg>Workspace</button>
+          <button type="button" role="tab" id="connectors-tab" aria-controls="connectors-options" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-stack"/></svg>Connectors</button>
+          <button type="button" role="tab" id="account-tab" aria-controls="account-options" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-user"/></svg>Account</button>
+          <button type="button" role="tab" id="shortcuts-tab" aria-controls="shortcuts-options" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-keys"/></svg>Shortcuts</button>
+        </div>
+        <section role="tabpanel" id="agent-options" aria-labelledby="agent-tab">
+          <fieldset class="field">
+            <legend id="control-title">Permissions for all tasks on this computer</legend>
+            <div class="seg" id="control" role="radiogroup" aria-labelledby="control-title" aria-describedby="control-help">
+              <button type="button" class="seg-btn" data-control="off" role="radio">Read only</button>
+              <button type="button" class="seg-btn" data-control="ask" role="radio">Ask first</button>
+              <button type="button" class="seg-btn" data-control="always" role="radio">Don't ask</button>
+            </div>
+            <p id="control-help" class="dim small" aria-live="polite"></p>
+          </fieldset>
+          <label id="allow-open-row" class="check" hidden>
+            <span>Open model fallback<small>Try the open model if the standard model declines.</small></span>
+            <input id="allow-open" type="checkbox" role="switch" />
+          </label>
+          <label class="check">
+            <span>Show the browser during tasks<small>Watch Exyle browse or step in to solve a CAPTCHA. Saving this change restarts the agent.</small></span>
+            <input id="show-browser" type="checkbox" role="switch" />
+          </label>
+          <label class="check">
+            <span>Allow remote control of this computer<small>Devices signed in to your account can view and manage tasks and approve actions while Exyle is open. Connect at exyle.ai/remote.</small><small id="remote-help" role="status"></small></span>
+            <input id="remote-on" type="checkbox" role="switch" />
+          </label>
+          <label class="check">
+            <span>Share tool diagnostics<small>Send tool names, timing, error types, app version and operating system every 10 minutes. Reports exclude file names, inputs and outputs.</small></span>
+            <input id="error-counts" type="checkbox" role="switch" />
+          </label>
+        </section>
+        <section role="tabpanel" id="connectors-options" aria-labelledby="connectors-tab" hidden>
+          <fieldset class="field" id="connectors-box">
+            <legend>Connectors</legend>
+            <p class="direct-action">Changes apply immediately and restart the agent.</p>
+            <p class="dim small">Give Exyle tools from other apps through MCP. Read only blocks these tools. Ask first requires approval for each use.</p>
+            <ul id="connectors-list" class="linked-list"></ul>
+            <h4>Add a connector</h4>
+            <div class="row linked-add">
+              <label>Name<input id="connector-name" type="text" maxlength="40" placeholder="My tools" /></label>
+              <label>Command or URL<input id="connector-target" type="text" maxlength="500" placeholder="npx -y server or https://…" /></label>
+              <button id="connector-add" class="btn small" type="button">Add</button>
+            </div>
+            <div class="row linked-detect"><button id="connector-find" class="btn small" type="button">Find in other apps</button><span class="dim small">Check Claude, Codex, Cursor, VS Code and Windsurf. Choose which ones to add.</span></div>
+            <ul id="connectors-found" class="linked-list" aria-label="Connectors found in other apps" hidden></ul>
+            <label class="check">
+              <span>Describe pictures for text models<small>Use a vision model to describe images returned by connectors. Each image uses part of your allowance.</small></span>
+              <input id="connector-describe" type="checkbox" role="switch" />
+            </label>
+            <p id="connectors-error" class="error small" role="alert" hidden></p>
+          </fieldset>
+        </section>
+        <section role="tabpanel" id="general-options" aria-labelledby="general-tab" hidden>
+          <h3>Notifications</h3>
+          <label class="check">
+            <span>When a task finishes<small>Get a notification while Exyle is in the background.</small></span>
+            <input id="notify-done" type="checkbox" role="switch" />
+          </label>
+          <label class="check">
+            <span>When a task needs approval<small>Get a notification when Exyle is waiting for you.</small></span>
+            <input id="notify-ask" type="checkbox" role="switch" />
+          </label>
+          <fieldset class="field">
+            <legend id="chime-title">Sound</legend>
+            <div class="row">
+              <div class="seg" id="chime" role="radiogroup" aria-labelledby="chime-title">
+                <button type="button" class="seg-btn" data-chime="default" role="radio">Chime</button>
+                <button type="button" class="seg-btn" data-chime="soft" role="radio">Soft</button>
+                <button type="button" class="seg-btn" data-chime="off" role="radio">Off</button>
+              </div>
+              <button id="chime-try" class="btn small ghost" type="button">Play</button>
+            </div>
+          </fieldset>
+          <h3 id="start-at-login-head" class="sr-only">Startup</h3>
+          <label class="check" id="start-at-login-row">
+            <span>Open Exyle when you sign in<small id="start-at-login-help">Exyle starts minimized after installing any pending update.</small></span>
+            <input id="start-at-login" type="checkbox" role="switch" />
+          </label>
+          <div class="field quick-setting">
+            <label for="quick-ask">Quick Ask shortcut</label>
+            <select id="quick-ask" aria-describedby="quick-ask-help quick-ask-error">
+              <option value="">Off</option>
+              <option value="Alt+Space">Alt + Space</option>
+              <option value="Control+Space">Ctrl + Space</option>
+              <option value="Control+Shift+Space">Ctrl + Shift + Space</option>
+              <option value="Control+Alt+Space">Ctrl + Alt + Space</option>
+            </select>
+            <p id="quick-ask-help" class="dim small">Start a chat from any app while Exyle is open. Alt + Space overrides the Windows window menu.</p>
+            <p id="quick-ask-error" class="error small" role="alert" hidden></p>
+          </div>
+        </section>
+        <section role="tabpanel" id="appearance-options" aria-labelledby="appearance-tab" hidden>
+          <h3 id="theme-heading">Theme</h3>
+          <div id="theme-gallery" role="radiogroup" aria-labelledby="theme-heading"></div>
+          <label class="check">
+            <span>Reduce motion<small>Keep the code rain and activity indicators still.</small></span>
+            <input id="reduce-motion" type="checkbox" role="switch" />
+          </label>
+        </section>
+        <section role="tabpanel" id="workspace-options" aria-labelledby="workspace-tab" hidden>
+          <h3>Workspace</h3>
+          <p class="direct-action">Opening a folder switches projects immediately and restarts the agent.</p>
+          <div class="field">
+            <label for="set-folder">Current folder</label>
+            <input id="set-folder" type="text" placeholder="No folder open" readonly />
+            <div class="row"><button id="set-folder-pick" class="btn" type="button">Open another folder…</button><button id="set-folder-open" class="btn ghost" type="button">Show in Explorer</button></div>
+            <p class="dim small">Each project keeps its own tasks. Use the sidebar to return to folders you’ve opened before.</p>
+          </div>
+          <p class="dim small">Exyle never sells your data. All modes prohibit sexual content involving minors, and images of minors.</p>
+        </section>
+        <section role="tabpanel" id="account-options" aria-labelledby="account-tab" hidden>
+          <h3>Account</h3>
+          <p class="direct-action">Account actions take effect immediately.</p>
+          <dl id="settings-plan" class="plan-summary" hidden></dl>
+          <fieldset class="field" id="linked-box">
+            <legend>Coding agents</legend>
+            <p class="dim small">Use your existing subscriptions. Tasks go directly to each provider under its own terms and billing.</p>
+            <div class="row linked-detect"><button id="linked-detect" class="btn small" type="button">Find agents</button><span class="dim small">Look for installed tools. You choose which ones to connect.</span></div>
+            <ul id="linked-found" class="linked-list" aria-label="Agents found on this computer" hidden></ul>
+            <ul id="linked-list" class="linked-list"></ul>
+            <p id="linked-error" class="error small" role="alert" hidden></p>
+          </fieldset>
+          <div id="account-actions" class="row account-actions">
+            <button id="signout" class="btn ghost" type="button">Sign out</button>
+          </div>
+        </section>
+        <section role="tabpanel" id="shortcuts-options" aria-labelledby="shortcuts-tab" hidden>
+          <h3>Keyboard shortcuts</h3>
+          <dl class="shortcut-list">
+            <dt><kbd>Ctrl</kbd> <kbd>N</kbd></dt><dd>New chat</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Search tasks, settings and actions</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>B</kbd></dt><dd>Show or hide the sidebar</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>,</kbd></dt><dd>Settings</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>`</kbd></dt><dd>Show or hide the terminal</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>`</kbd></dt><dd>New terminal</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Close the side panel</dd>
+            <dt><kbd>Enter</kbd></dt><dd>Send</dd>
+            <dt><kbd>Shift</kbd> <kbd>Enter</kbd></dt><dd>New line in the message</dd>
+            <dt><kbd>/</kbd></dt><dd>Skills, at the start of a message (<code>/skills</code> manages them)</dd>
+            <dt><kbd>F2</kbd></dt><dd>Rename the selected task</dd>
+            <dt><kbd>Delete</kbd></dt><dd>Close the selected task (it moves to Archived)</dd>
+            <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> / <kbd>V</kbd></dt><dd>Copy or paste in the terminal</dd>
+            <dt id="shortcut-quick">Quick Ask</dt><dd id="shortcut-quick-key">Off (General)</dd>
+          </dl>
+        </section>
+      </div>
+      <p id="settings-error" class="error" role="alert" hidden></p>
+      <div class="row modal-actions">
+        <span class="grow dim small" id="settings-status" role="status"></span>
+        <button id="settings-cancel" value="cancel" class="btn ghost" type="submit">Close</button>
+        <button id="settings-save" class="btn primary" type="button" disabled>Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="highlight.js"></script>
+  <script src="markdown.js"></script>
+  <script src="swarm-board.js"></script>
+  <script src="swarm-view.js"></script>
+  <script src="activity-fold.js"></script>
+  <script src="tokens.js"></script>
+  <script src="paths.js"></script>
+  <script src="appearance.js"></script>
+  <script src="signal.js"></script>
+  <script src="panels.js"></script>
+  <script src="voice-thread.js"></script>
+  <script src="dictation-ui.js"></script>
+  <script src="app.js"></script>
+  <script src="skills.js"></script>
+  <script src="linked-accounts.js"></script>
+  <script src="voice-core.js"></script>
+  <script src="avatar.js"></script>
+  <script src="voice-panel.js"></script>
+  <script src="updater-ui.js"></script>
+  <script src="terminal.js"></script>
+  <script src="connectors.js"></script>
+  <script src="notify.js"></script>
+</body>
+</html>

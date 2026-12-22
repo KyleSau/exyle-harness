@@ -1,0 +1,111 @@
+# How the desktop app becomes an installer for each system. Built by .github/workflows/desktop-build.yml, one
+# system per runner; `npm run dist` builds the one for the computer it runs on.
+#
+# Nothing here signs the app with an identity. An unsigned Windows installer is met by the SmartScreen warning, and
+# macOS will not open an app without an Apple Developer ID until the person allows it in System Settings. Signing
+# needs the owner's accounts.
+appId: ai.exyle.desktop
+productName: Exyle
+copyright: Copyright © 2026 Exyle
+directories:
+  output: dist
+  buildResources: build
+# No native modules: nothing to rebuild for Electron.
+npmRebuild: false
+# macOS: a local signature, so that Apple processors will start the app at all (tools/after-pack.js).
+afterPack: tools/after-pack.js
+
+# The app's own code, plus what its dependencies need (added by the builder: node_modules, dependencies only).
+# The agent engine is a devDependency on purpose: npm installs it as several 200 MB packages, and an installer
+# carries exactly one program from them, beside the app (extraResources below, tools/prepare-engine.js).
+files:
+  - package.json
+  - src/**/*
+  - build/icon.png
+  - "!**/*.map"
+  # A voice character is licensed for local use only: never carried by an installer (it lives in <userData>/avatars).
+  - "!**/*.vrm"
+
+# The browser tools and the Windows app tools are started as their own programs, which cannot be read from inside
+# the app's archive.
+asarUnpack:
+  - node_modules/**/*
+  - src/main/browser-mcp.js
+  - src/main/browser-discovery.json
+  - src/main/computer-mcp.js
+  - src/main/computer-host.ps1
+  - src/main/search-mcp.js
+  - src/main/media-mcp.js
+  - src/main/mcp-bridge.js
+  - src/main/superbot-mcp.js
+  - src/main/vendor/superbot-tools/**/*
+  # superbot-mcp.js reads PDF and Office files on the web with these two.
+  - src/main/doc-text.js
+  - src/main/vendor/pdfjs-6.5.438/**/*
+
+# The engine folder also holds the search program the engine uses (bin/rg, tools/prepare-search.js), so that an
+# installed app downloads nothing.
+extraResources:
+  - from: engine
+    to: engine
+  # The speech model for dictation (tools/prepare-dictation.js, about 250 MB): no download on first use.
+  - from: dictation-model
+    to: dictation-model
+
+# Updates (src/main/updater.js): the installed app reads <url>/latest.yml (Windows), latest-mac.yml or
+# latest-linux.yml and downloads the file it names from the same folder. One folder per system and processor, so the
+# two macOS builds never overwrite each other's latest-mac.yml: .../win/x64, .../mac/arm64, .../mac/x64, .../linux/x64.
+# The builder writes these .yml files and a .blockmap per installer (smaller, partial downloads later) next to the
+# installers. Nothing is uploaded by the build (--publish never).
+publish:
+  - provider: generic
+    url: https://exyle.ai/updates/desktop/${os}/${arch}
+    channel: latest
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+nsis:
+  # One click, for this person only: no administrator prompt, no questions.
+  oneClick: true
+  perMachine: false
+  runAfterFinish: true
+  # A desktop and a Start menu shortcut on every install, and again on every update ("always"), so a copy
+  # installed by an earlier build without one, or whose shortcut was removed, gets it back.
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Exyle
+  deleteAppDataOnUninstall: false
+  artifactName: Exyle-Setup-${version}-${arch}.${ext}
+
+mac:
+  category: public.app-category.developer-tools
+  target:
+    - dmg
+    - zip
+  icon: build/icon.png
+  # No Apple Developer ID yet: the builder signs nothing, and tools/after-pack.js adds the local signature.
+  identity: null
+  artifactName: Exyle-${version}-${arch}.${ext}
+  # Voice with Exa: macOS asks the person for the microphone with this line, and refuses it without one.
+  extendInfo:
+    NSMicrophoneUsageDescription: Exyle uses the microphone only while you talk with Exa, after you choose Talk.
+dmg:
+  sign: false
+
+linux:
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+  executableName: exyle
+  icon: build/icon.png
+  category: Development
+  synopsis: The Exyle desktop agent
+  maintainer: Exyle <support@exyle.ai>
+  artifactName: Exyle-${version}-${arch}.${ext}
+deb:
+  packageName: exyle

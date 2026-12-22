@@ -1,0 +1,139 @@
+/* Quick palette switcher */
+#theme { anchor-name: --theme; }
+#theme-picker {
+  position: fixed;
+  position-anchor: --theme;
+  inset: anchor(bottom) anchor(right) auto auto;
+  margin: 6px 0 0;
+  padding: 6px;
+  width: 202px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--bg-2);
+  color: var(--text);
+  box-shadow: 0 10px 30px var(--shadow);
+}
+#theme-picker:popover-open { transform-origin: top right; animation: dialog-in .16s var(--ease); }
+[data-choice] { display: flex; align-items: center; gap: 10px; border-radius: 7px; text-align: left; }
+[data-choice] svg { margin-left: auto; visibility: hidden; width: 16px; height: 16px; }
+[data-choice][aria-checked='true'] svg { visibility: visible; color: var(--accent); stroke-width: 2.4; }
+#theme-picker button { width: 100%; padding: 9px 10px; font-size: 13.5px; }
+#theme-picker button:hover, #theme-picker button:focus-visible { background: var(--bg-3); }
+#theme-picker button[aria-checked='true'] { background: var(--selection); }
+.swatch { position: relative; overflow: hidden; isolation: isolate; }
+#theme-picker .swatch {
+  width: 30px;
+  height: 21px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--bg) 0 36%, var(--bg-3) 36% 65%, var(--accent) 65%);
+  box-shadow: inset 0 0 0 1px #ffffff20;
+}
+
+/* The navigation stays put as you move among the settings panes. */
+#settings {
+  --settings-inset: clamp(22px, 3vw, 36px);
+  width: min(934px, 100vw - 48px);
+  max-height: none;
+  overflow: hidden;
+}
+#settings .modal-body { padding: 0; gap: 0; height: min(690px, 100dvh - 48px); }
+.settings-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 16px 22px 16px 26px; border-bottom: 1px solid var(--line); }
+#settings .settings-head h2 { font-size: 22px; font-weight: 640; }
+.settings-head svg { width: 20px; height: 20px; }
+.settings-layout { display: grid; flex: 1; grid-template-columns: clamp(178px, 21vw, 210px) minmax(0, 1fr); grid-template-rows: minmax(0,1fr); min-height: 0; }
+.settings-layout [role='tablist'] { overflow: auto; border-right: 1px solid var(--line); padding: 22px 12px; background: var(--rail); }
+.settings-layout [role='tab'] { display: flex; gap: 12px; align-items: center; padding: 0 14px; height: 44px; border-radius: 9px; width: 100%; color: var(--dim); margin-bottom: 4px; font-size: 14.5px; }
+.settings-layout [role='tab']:hover { background: var(--gleam); color: var(--text); }
+.settings-layout [role='tab'][aria-selected='true'] { color: var(--accent); background: var(--selection); font-weight: 650; }
+.settings-layout [role='tabpanel'] { overflow: auto; overscroll-behavior: contain; padding: 28px var(--settings-inset); scroll-padding-block: 16px; }
+.settings-layout h3, .settings-layout legend, .settings-layout .field > label, .settings-layout .field > span,
+.settings-layout h4 { margin: 0; font-size: 15px; font-weight: 620; letter-spacing: -.012em; }
+.settings-layout .field { gap: 10px; margin-bottom: 18px; }
+.settings-layout .field legend { margin-bottom: 12px; }
+.settings-layout .field:last-child { margin-bottom: 0; }
+.settings-layout .small { font-size: 13.5px; }
+.settings-layout h3:first-child, #connectors-box legend, #control-title { font-size: 19px; font-weight: 640; letter-spacing: -.025em; line-height: 1.35; margin-bottom: 14px; }
+.settings-layout .direct-action { font-size: 14px; color: var(--text); padding-left: 12px; border-left: 3px solid var(--accent); margin-bottom: 16px; font-weight: 500; }
+#connectors-box .direct-action { margin-bottom: 0; }
+#settings .linked-add { align-items: end; }
+#connectors-box .linked-add label { flex: 1 1 118px; min-width: 0; display: grid; gap: 6px; }
+#connectors-box .linked-add label + label { flex: 2 1 210px; }
+#connectors-box .linked-add .btn { height: 40px; }
+#settings .linked-detect { margin: 2px 0 10px; }
+#settings .linked-detect .btn { flex: none; }
+#settings .linked-list { gap: 0; }
+#settings .linked-row { border: none; border-radius: 0; border-top: 1px solid var(--line); padding: 12px 0; }
+#settings .linked-what { overflow-wrap: anywhere; }
+#settings .linked-what .small { white-space: normal; }
+#settings .linked-actions { align-items: center; }
+#settings .linked-actions .btn { padding: 6px 12px; font-size: 13px; }
+#settings .linked-detect, #settings .linked-actions { flex-wrap: wrap; }
+#settings .linked-detect > span { flex: 1 1 230px; }
+#settings .quick-setting { border-top: 1px solid var(--line); padding-top: 16px; display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.quick-setting p { grid-column: 1 / -1; }
+#settings .quick-setting select[aria-invalid=true] { border-color: var(--bad); }
+#settings #chime { width: min(265px, 100%); }
+#chime .seg-btn { padding: 6px; }
+#settings .field:has(#chime) .row { flex-wrap: wrap; }
+#workspace-options .row { flex-wrap: wrap; }
+#set-folder { width: 100%; }
+#remote-help { color: var(--text); font-weight: 550; }
+#remote-help.watching { color: var(--ok); }
+#control { align-self: stretch; --choices: 3; }
+#control .seg-btn { padding: 9px 10px; font-size: 14px; }
+#control-help { min-height: 3em; }
+#control:has([data-control='always'][aria-checked='true'])::before { background: color-mix(in srgb, var(--warn) 13%, var(--bg)); box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--warn) 18%,transparent); }
+#control .seg-btn[data-control='always'][aria-checked='true'] { color: var(--warn); }
+/* A setting of its own is a row with a switch. Checkboxes inside a group (linked accounts, skills) stay checkboxes. */
+#settings :is([role='tabpanel'], #connectors-box) > .check { display: flex; gap: 26px; align-items: flex-start; justify-content: space-between; margin: 0; padding: 17px 0; border-top: 1px solid var(--line); color: var(--text); font-size: 15px; font-weight: 590; cursor: pointer; }
+:is([role='tabpanel'], #connectors-box) > .check small { display: block; margin-top: 4px; color: var(--dim); font-size: 13.5px; line-height: 1.5; letter-spacing: 0; font-weight: 400; }
+#settings :is([role='tabpanel'], #connectors-box) > .check:last-child { padding-bottom: 0; }
+:is([role='tabpanel'], #connectors-box) > .check input { flex: none; appearance: none; background: var(--line-2); width: 36px; height: 21px; border-radius: 15px; cursor: inherit; padding: 3px; transition: background-color .15s; }
+:is([role='tabpanel'], #connectors-box) > .check input::after { content: ''; display: block; background: var(--text); width: 15px; height: 15px; border-radius: 50%; transition: transform .18s var(--ease); }
+:is([role='tabpanel'], #connectors-box) > .check input:checked { background: var(--accent); }
+:is([role='tabpanel'], #connectors-box) > .check input:checked::after { background: var(--accent-ink); transform: translateX(15px); }
+:is([role='tabpanel'], #connectors-box) > .check:has(input:disabled) { opacity: .6; cursor: default; }
+#settings .modal-actions { flex: none; position: static; padding: 14px 24px; }
+#settings-save:disabled { background: var(--bg-3); color: var(--dim); opacity: 1; box-shadow: none; }
+#settings-error { margin: 0; padding: 10px 24px; max-height: 80px; overflow-y: auto; }
+#settings-status { font-size: 13px; }
+#settings .shortcut-list { grid-template-columns: minmax(min-content,max-content) minmax(0,1fr); row-gap: 11px; margin-top: 18px; }
+#settings .shortcut-list dt { white-space: normal; }
+#settings .shortcut-list dd { overflow-wrap: anywhere; }
+
+#theme-gallery { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px 16px; margin: 14px 0 20px; }
+#theme-gallery button { flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--dim); }
+#theme-gallery button:hover, #theme-gallery [aria-checked='true'] { color: var(--text); }
+#theme-gallery button[aria-checked='true'] .swatch { outline: 2px solid var(--active-ring); outline-offset: 2px; }
+#theme-gallery button { --active-ring: var(--accent); }
+#theme-gallery .swatch { width: 100%; height: clamp(76px, 14vh, 115px); border-radius: 8px; background: linear-gradient(90deg, var(--rail) 0 26%, var(--line) 26% 27%, var(--bg) 27%); border: 1px solid var(--line); }
+#theme-gallery .swatch { transition: border-color .13s, transform .18s var(--ease); }
+#theme-gallery button:hover .swatch { transform: translateY(-2px); border-color: var(--active-ring); }
+#theme-gallery button:active .swatch { transform: scale(.98); }
+#theme-gallery .swatch::before, #theme-gallery .swatch i, #theme-gallery .swatch::after { content: ''; position: absolute; border-radius: 2px; }
+#theme-gallery .swatch::before { left: 5%; width: 16%; top: 9px; height: 6px; background: var(--accent); box-shadow: 0 12px var(--line-2), 0 22px var(--line); }
+#theme-gallery .swatch i { top: 15px; left: 35%; width: 42%; height: 3px; background: var(--accent); box-shadow: 0 8px var(--line-2), 0 16px var(--line); }
+#theme-gallery .swatch::after { left: 34%; bottom: 7px; width: 59%; height: 12px; border: 1px solid var(--line-2); background: var(--bg-2); }
+@media (max-height: 700px) {
+  #settings .modal-body { height: calc(100dvh - 28px); }
+  #settings .settings-head, #settings .modal-actions { padding-block: 9px; }
+  .settings-layout [role='tabpanel'] { padding-block: 18px; }
+  #settings :is([role='tabpanel'], #connectors-box) > .check { padding-block: 12px; }
+}
+@media (max-width: 680px) {
+  #settings { width: calc(100vw - 20px); --settings-inset: 16px; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .settings-layout [role='tablist'] { display: flex; gap: 6px; border: none; padding: 8px; }
+  .settings-layout [role='tab'] { flex: none; width: auto; margin: 0; height: 34px; gap: 7px; padding: 0 9px; }
+  .settings-layout [role='tab'] svg { width: 16px; }
+  #settings .quick-setting { grid-template-columns: 1fr; }
+  #settings .settings-head, #settings .modal-actions { padding-inline: 12px; }
+  #theme-gallery { grid-template-columns: 1fr 1fr; }
+  #control .seg-btn { padding-inline: 4px; }
+  #settings .modal-actions .btn { padding-inline: 10px; flex: none; }
+}
+@media (forced-colors: active) {
+  :is([role='tabpanel'], #connectors-box) > .check input { appearance: auto; }
+  :is([role='tabpanel'], #connectors-box) > .check input::after { display: none; }
+  [aria-checked='true'], [role='tab'][aria-selected='true'], .task.active .task-btn { outline: 1px solid Highlight; }
+}

@@ -1,0 +1,802 @@
+{
+  "generatedAt": "2026-12-16T15:07:17.967Z",
+  "total": 113,
+  "tools": [
+    {
+      "name": "web_search",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt search <query> [--limit N] [--engines id,id]",
+      "description": "Keyless metasearch across several engines in parallel, fused; web vertical"
+    },
+    {
+      "name": "papers_search",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt papers <query> [--limit N] [--source openalex,arxiv,crossref]",
+      "description": "Scholarly search across OpenAlex, arXiv, Crossref"
+    },
+    {
+      "name": "repo_search",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt repos <query> [--limit N]",
+      "description": "Search GitHub repositories by stars, language, topics"
+    },
+    {
+      "name": "image_search",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt images <query> [--limit N]",
+      "description": "Find real photographs through Bing Images HTML"
+    },
+    {
+      "name": "deep_research",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "description": "Multi-step cited research report built from local search and fetch (extractive)",
+      "command": "sbt deep-research <topic> [--limit N]"
+    },
+    {
+      "name": "fetch_or_scrape",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt fetch <url> [--render] [--identity name] [--raw]",
+      "description": "Default page grab: plain HTTP probe, automatic headless-Chrome pivot"
+    },
+    {
+      "name": "fetch_url",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt fetch-url <url> [--links] [--raw] [--identity name]",
+      "description": "Plain-HTTP fetch under a chosen identity, link-only and raw modes"
+    },
+    {
+      "name": "fetch_urls",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt fetch-urls <url...> [--render]",
+      "description": "Batch fetch of 1 to 20 URLs in waves of 10"
+    },
+    {
+      "name": "scrape_js",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt scrape-js <url> [--html] [--max-chars N]",
+      "description": "Render a URL in headless Chrome with JS executed"
+    },
+    {
+      "name": "crawl_site",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt crawl <url> [--pages N] [--depth N]",
+      "description": "Bounded same-origin crawl with page, depth and time budgets"
+    },
+    {
+      "name": "site_map",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt site-map <url> [--search text] [--limit N]",
+      "description": "Discover a site URLs from robots.txt Sitemap lines, sitemap XML and page links"
+    },
+    {
+      "name": "brand_profile",
+      "category": "Search, scraping and research",
+      "status": "partial",
+      "command": "sbt brand <url>",
+      "description": "Brand name, description, logos and colors from page HTML (no browser render)"
+    },
+    {
+      "name": "archive_url",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt archive <url> [--timestamp YYYYMMDD]",
+      "description": "Read a page from the Wayback Machine"
+    },
+    {
+      "name": "archive_today",
+      "category": "Search, scraping and research",
+      "status": "partial",
+      "command": "sbt archive-today <url> [--capture]",
+      "description": "archive.today lookup and submit capture"
+    },
+    {
+      "name": "cdx_index",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt cdx <url-pattern> [--limit N] [--from YYYYMMDD] [--to YYYYMMDD]",
+      "description": "Query the Wayback CDX index for captures matching a URL pattern"
+    },
+    {
+      "name": "catalog",
+      "category": "Search, scraping and research",
+      "status": "partial",
+      "command": "sbt catalog",
+      "description": "List JSON API endpoints remembered by catalog-call"
+    },
+    {
+      "name": "catalog_call",
+      "category": "Search, scraping and research",
+      "status": "partial",
+      "command": "sbt catalog-call <url> [--method M] [--body JSON]",
+      "description": "Call and remember a JSON API endpoint"
+    },
+    {
+      "name": "catalog_discover",
+      "category": "Search, scraping and research",
+      "status": "partial",
+      "command": "sbt catalog-discover <base-url>",
+      "description": "Probe common API paths for JSON endpoints"
+    },
+    {
+      "name": "doctor",
+      "category": "Search, scraping and research",
+      "status": "implemented",
+      "command": "sbt doctor [--offline]",
+      "description": "Live health probes of this package capabilities"
+    },
+    {
+      "name": "browser_open",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Open an interactive browser session",
+      "command": "sbt browser open [url] [--session NAME]"
+    },
+    {
+      "name": "browser_navigate",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Go to a URL and snapshot the page",
+      "command": "sbt browser navigate <url>"
+    },
+    {
+      "name": "browser_snapshot",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Re-observe an open session page",
+      "command": "sbt browser snapshot"
+    },
+    {
+      "name": "browser_click",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Click an element by snapshot ref or coordinates",
+      "command": "sbt browser click <ref|selector>"
+    },
+    {
+      "name": "browser_type",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Fill a textbox",
+      "command": "sbt browser type <ref|selector> <text>"
+    },
+    {
+      "name": "browser_fill_form",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Fill several form fields in one call",
+      "command": "sbt browser fill <ref>=<text> ..."
+    },
+    {
+      "name": "browser_press",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Press a key or chord",
+      "command": "sbt browser press <combo>"
+    },
+    {
+      "name": "browser_evaluate",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Run JS in the open page",
+      "command": "sbt browser eval <js>"
+    },
+    {
+      "name": "browser_wait_for",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Wait for text or a selector",
+      "command": "sbt browser wait <text|selector>"
+    },
+    {
+      "name": "browser_screenshot",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Screenshot the open page",
+      "command": "sbt browser screenshot [path] [--full]"
+    },
+    {
+      "name": "browser_upload",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Attach files to a file input",
+      "command": "sbt browser upload <ref|selector> <file...>"
+    },
+    {
+      "name": "browser_download",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Save a file from a page in the user own browser",
+      "command": "sbt browser download <url> [path]"
+    },
+    {
+      "name": "browser_handoff",
+      "category": "Browser, desktop and Mac apps",
+      "status": "partial",
+      "description": "Ask the user to do one step (passkey, code, CAPTCHA) and wait",
+      "command": "sbt browser handoff [message]"
+    },
+    {
+      "name": "browser_close",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Close a browser session",
+      "command": "sbt browser close"
+    },
+    {
+      "name": "computer_access",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Ask the user to turn on computer use",
+      "command": "sbt computer-access"
+    },
+    {
+      "name": "desktop_bash",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "command": "sbt desktop-bash <command...>",
+      "description": "Run a shell command on this Mac"
+    },
+    {
+      "name": "desktop_bash_list",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "List background shell tasks",
+      "command": "sbt bash-list"
+    },
+    {
+      "name": "desktop_bash_output",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Read a background shell task output",
+      "command": "sbt bash-output <id> [--lines N]"
+    },
+    {
+      "name": "desktop_bash_write",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Write to a background shell task stdin",
+      "command": "sbt bash-write <id> <text...>"
+    },
+    {
+      "name": "desktop_bash_kill",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Kill a background shell task",
+      "command": "sbt bash-kill <id>"
+    },
+    {
+      "name": "desktop_call",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Run any other desktop or MCP tool by name",
+      "command": "sbt call <tool> [json-args]"
+    },
+    {
+      "name": "desktop_diagnostics",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Run project linters and type checkers",
+      "command": "sbt diagnostics [path]"
+    },
+    {
+      "name": "desktop_read",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "command": "sbt read <path> [--offset N] [--limit N]",
+      "description": "Read a file on this Mac"
+    },
+    {
+      "name": "desktop_write",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "command": "sbt write <path> --content TEXT  (or pipe stdin)",
+      "description": "Write a file on this Mac"
+    },
+    {
+      "name": "desktop_edit",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "command": "sbt edit <path> <old> <new> [--all]",
+      "description": "Exact-string edit a file on this Mac"
+    },
+    {
+      "name": "desktop_glob",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "command": "sbt glob <pattern> [--cwd DIR]",
+      "description": "Find files by glob pattern"
+    },
+    {
+      "name": "desktop_grep",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "command": "sbt grep <pattern> [path] [--literal]",
+      "description": "Search file contents"
+    },
+    {
+      "name": "desktop_search",
+      "category": "Browser, desktop and Mac apps",
+      "status": "partial",
+      "command": "sbt search-files <name>",
+      "description": "Search the Mac stores by filename (mdfind)"
+    },
+    {
+      "name": "desktop_search_code",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Ranked code-index search",
+      "command": "sbt search-code <query> [path]"
+    },
+    {
+      "name": "desktop_search_literal",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "command": "sbt search-literal <text> [path]",
+      "description": "Exact-string search"
+    },
+    {
+      "name": "desktop_find_symbol",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Find a declaration",
+      "command": "sbt find-symbol <name> [--cwd DIR]"
+    },
+    {
+      "name": "desktop_find_references",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Find symbol usages",
+      "command": "sbt find-references <name> [--cwd DIR]"
+    },
+    {
+      "name": "desktop_impact_of",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Find the blast radius of a change",
+      "command": "sbt impact <name> [--cwd DIR]"
+    },
+    {
+      "name": "desktop_outline",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Show a file outline",
+      "command": "sbt outline <file>"
+    },
+    {
+      "name": "desktop_search_tools",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Find tools on the desktop and MCP servers",
+      "command": "sbt search-tools [query]"
+    },
+    {
+      "name": "mac_attach",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Attach to a native Mac app",
+      "command": "sbt mac attach <app>"
+    },
+    {
+      "name": "mac_open",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Open a native Mac app",
+      "command": "sbt mac open <app>"
+    },
+    {
+      "name": "mac_close",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Detach from a native Mac app",
+      "command": "sbt mac close"
+    },
+    {
+      "name": "mac_snapshot",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Read a native Mac app accessibility tree",
+      "command": "sbt mac snapshot"
+    },
+    {
+      "name": "mac_screenshot",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Screenshot a native Mac app",
+      "command": "sbt mac screenshot [path]"
+    },
+    {
+      "name": "mac_act",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Act on a native Mac app element",
+      "command": "sbt mac act <click|type|set_value|focus> <index> [text]"
+    },
+    {
+      "name": "mac_script",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Run a script against a native Mac app",
+      "command": "sbt mac script <code> [--js]"
+    },
+    {
+      "name": "route",
+      "category": "Browser, desktop and Mac apps",
+      "status": "implemented",
+      "description": "Pick the best program or app route for a goal",
+      "command": "sbt route <goal>"
+    },
+    {
+      "name": "superbot_report_bug",
+      "category": "Browser, desktop and Mac apps",
+      "status": "partial",
+      "description": "File a bug report about Superbot",
+      "command": "sbt bug-report <title> [--details TEXT]"
+    },
+    {
+      "name": "image_gen",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "description": "Draw or edit a picture, icon sheets, animated GIFs",
+      "command": "sbt image-gen <prompt> [--size S] [--out PATH]",
+      "requires": "OPENAI_API_KEY"
+    },
+    {
+      "name": "video_gen",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "description": "Generate a short video clip",
+      "command": "sbt video-gen <prompt> [--seconds N]",
+      "requires": "OPENAI_API_KEY"
+    },
+    {
+      "name": "audio_gen",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "description": "Generate speech, a sound effect or music",
+      "command": "sbt audio-gen <text> [--voice V]",
+      "requires": "OPENAI_API_KEY"
+    },
+    {
+      "name": "model3d_gen",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "description": "Generate a downloadable 3D model (GLB)",
+      "command": "sbt model3d-gen <prompt>",
+      "requires": "TRIPO_API_KEY"
+    },
+    {
+      "name": "document_generate",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "description": "Build a docx, xlsx, deck or PDF from a spec",
+      "command": "sbt doc-gen <spec.json|-> [--out PATH] [--format F]"
+    },
+    {
+      "name": "document_edit",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "description": "Edit an existing PDF or Word file",
+      "command": "sbt doc-edit <path> <find> <replace> [--out PATH] [--all]"
+    },
+    {
+      "name": "document_convert",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "description": "Convert an artifact to PDF",
+      "command": "sbt doc-convert <path> [--out PATH]"
+    },
+    {
+      "name": "pdf_to_spec",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "description": "Recover a PDF as an editable document spec",
+      "command": "sbt pdf-to-spec <path>"
+    },
+    {
+      "name": "read_attachment",
+      "category": "Media, documents and files",
+      "status": "partial",
+      "command": "sbt read <path>",
+      "description": "Read a file or open a picture (text/PDF via pdftotext)"
+    },
+    {
+      "name": "read_file",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "command": "sbt read <path> [--offset N] [--limit N]",
+      "description": "Read a text file"
+    },
+    {
+      "name": "file_search",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "command": "sbt search-files <name>",
+      "description": "Find a file by name (Spotlight)"
+    },
+    {
+      "name": "google_export",
+      "category": "Media, documents and files",
+      "status": "partial",
+      "description": "Put a file into the user own Google Drive",
+      "command": "sbt google-export <path> [--folder REMOTE]",
+      "requires": "rclone"
+    },
+    {
+      "name": "show_in_files",
+      "category": "Media, documents and files",
+      "status": "implemented",
+      "command": "sbt show <path>",
+      "description": "Reveal a file or folder in Finder"
+    },
+    {
+      "name": "git_ingest",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "command": "sbt git-ingest <repo-url|owner/name>",
+      "description": "Clone a public repo into the local cache"
+    },
+    {
+      "name": "git_repos",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "command": "sbt git-repos",
+      "description": "List cached repos"
+    },
+    {
+      "name": "git_read",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "command": "sbt git-read <repo> <path>",
+      "description": "Read a file from a cached clone"
+    },
+    {
+      "name": "git_search",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "command": "sbt git-search <repo> <pattern> [--literal]",
+      "description": "Search over a cached repo"
+    },
+    {
+      "name": "git_forget",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "command": "sbt git-forget <repo>",
+      "description": "Drop a repo from the cache"
+    },
+    {
+      "name": "github_api",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "command": "sbt github-api <path> [--method M] [--body JSON]",
+      "description": "Call the GitHub REST API"
+    },
+    {
+      "name": "x_build",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Build and publish a small live web app",
+      "command": "sbt x-build <spec.json|-> [--out DIR] [--publish-dir DIR]"
+    },
+    {
+      "name": "adapter_call",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Run any catalog adapter by slug",
+      "command": "sbt adapter-call <slug> [json-args]"
+    },
+    {
+      "name": "search_tools",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Search the Superbot adapter catalog",
+      "command": "sbt adapters [query]"
+    },
+    {
+      "name": "service_call",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Replay a learned service plan using the user own session",
+      "command": "sbt service-call <host> --plan FILE"
+    },
+    {
+      "name": "mcp_sign_in",
+      "category": "Code, git, integrations and agents",
+      "status": "partial",
+      "description": "Sign the user in to an MCP server",
+      "command": "sbt mcp-sign-in <server>"
+    },
+    {
+      "name": "delegate",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Start an independent background worker",
+      "command": "sbt delegate <prompt> [--command CMD]"
+    },
+    {
+      "name": "delegate_send",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Steer a background worker",
+      "command": "sbt delegate-send <id> <message...>"
+    },
+    {
+      "name": "delegate_collect",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Await a background worker",
+      "command": "sbt delegate-collect <id> [--wait MS]"
+    },
+    {
+      "name": "delegate_close",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Cancel a background worker",
+      "command": "sbt delegate-close <id>"
+    },
+    {
+      "name": "list_agents",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "List other live agents in the chat",
+      "command": "sbt agents"
+    },
+    {
+      "name": "read_agent",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Inspect another live agent",
+      "command": "sbt agent-read <id>"
+    },
+    {
+      "name": "message_agent",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Message another live agent",
+      "command": "sbt agent-message <id> <message...>"
+    },
+    {
+      "name": "interrupt_agent",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Stop another live agent",
+      "command": "sbt agent-interrupt <id>"
+    },
+    {
+      "name": "peer_list",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "List other chats and projects",
+      "command": "sbt peers"
+    },
+    {
+      "name": "peer_claim",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Claim files for editing",
+      "command": "sbt peer-claim <projectPath> <file...>"
+    },
+    {
+      "name": "peer_send",
+      "category": "Code, git, integrations and agents",
+      "status": "partial",
+      "description": "Send a note to another chat",
+      "command": "sbt peer-send <peer> <message...>"
+    },
+    {
+      "name": "resume_when",
+      "category": "Code, git, integrations and agents",
+      "status": "implemented",
+      "description": "Park the chat and resume when an outside event finishes",
+      "command": "sbt resume-when file <path> | url <url> | command <cmd>"
+    },
+    {
+      "name": "memory",
+      "category": "Memory, planning and chat controls",
+      "status": "partial",
+      "command": "sbt memory list | search <text> | add <text> | forget <id>",
+      "description": "Read or change durable memory (local JSON store)"
+    },
+    {
+      "name": "forget",
+      "category": "Memory, planning and chat controls",
+      "status": "partial",
+      "command": "sbt memory forget <id>",
+      "description": "Drop a remembered item"
+    },
+    {
+      "name": "rule_edit",
+      "category": "Memory, planning and chat controls",
+      "status": "implemented",
+      "description": "Write standing rules",
+      "command": "sbt rules [list|add <text>|remove <id>]"
+    },
+    {
+      "name": "skill",
+      "category": "Memory, planning and chat controls",
+      "status": "implemented",
+      "description": "Load the instructions of a skill",
+      "command": "sbt skill [list|get <id>]"
+    },
+    {
+      "name": "skill_edit",
+      "category": "Memory, planning and chat controls",
+      "status": "implemented",
+      "description": "Write saved skills",
+      "command": "sbt skill save <id> --content TEXT | remove <id>"
+    },
+    {
+      "name": "pin_context",
+      "category": "Memory, planning and chat controls",
+      "status": "implemented",
+      "description": "Pin standing context through compaction",
+      "command": "sbt pin [text...|list|clear]"
+    },
+    {
+      "name": "todo_read",
+      "category": "Memory, planning and chat controls",
+      "status": "implemented",
+      "command": "sbt todo read",
+      "description": "Read the task list"
+    },
+    {
+      "name": "todo_write",
+      "category": "Memory, planning and chat controls",
+      "status": "implemented",
+      "command": "sbt todo write <text...> | sbt todo add <text> | sbt todo done <id>",
+      "description": "Update the task list"
+    },
+    {
+      "name": "plan",
+      "category": "Memory, planning and chat controls",
+      "status": "partial",
+      "command": "sbt plan <step...>",
+      "description": "Print a numbered plan"
+    },
+    {
+      "name": "share_with_user",
+      "category": "Memory, planning and chat controls",
+      "status": "implemented",
+      "description": "Show the user one thing verbatim while work continues",
+      "command": "sbt share <text...>"
+    },
+    {
+      "name": "show_in_terminal",
+      "category": "Memory, planning and chat controls",
+      "status": "implemented",
+      "description": "Open Terminal with a command typed, not run",
+      "command": "sbt terminal <command...>"
+    },
+    {
+      "name": "record_stop_order",
+      "category": "Memory, planning and chat controls",
+      "status": "implemented",
+      "description": "Stop the chat on the user typed order",
+      "command": "sbt stop-order <text...>"
+    },
+    {
+      "name": "Agent",
+      "category": "Core harness",
+      "status": "implemented",
+      "description": "Launch a subagent",
+      "command": "sbt agent <prompt> [--command CMD]"
+    },
+    {
+      "name": "ToolSearch",
+      "category": "Core harness",
+      "status": "implemented",
+      "description": "Find a tool by words",
+      "command": "sbt tool-search <query>"
+    }
+  ]
+}

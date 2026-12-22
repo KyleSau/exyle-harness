@@ -1,0 +1,35 @@
+{
+  "name": "exyle",
+  "version": "0.1.14",
+  "description": "The Exyle desktop agent",
+  "homepage": "https://exyle.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KyleSau/exyle-harness.git"
+  },
+  "author": {
+    "name": "Exyle",
+    "email": "support@exyle.ai"
+  },
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "selftest": "node test/run-selftest.js",
+    "selftest:renderer": "node test/run-renderer-selftest.js",
+    "engine": "node tools/prepare-engine.js",
+    "dist": "node tools/prepare-engine.js && node tools/prepare-search.js && node tools/prepare-dictation.js && electron-builder --publish never"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@playwright/mcp": "0.0.87",
+    "electron-updater": "6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "26.18.0",
+    "opencode-ai": "^1.19.6"
+  },
+  "productName": "Exyle",
+  "private": true
+}

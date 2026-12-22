@@ -1,0 +1,25 @@
+/* Task controls use the same button while dictating. The dictation strip has a separate cancel button. */
+.composer.dictating .composer-bar:has(#stop:not([hidden])) {
+  display: flex;
+  justify-content: flex-end;
+}
+.composer.dictating .composer-bar > :not(#stop) { display: none !important; }
+.composer.dictating #stop:not([hidden]) {
+  width: auto;
+  gap: 6px;
+  padding-inline: 12px;
+  border-radius: 12px;
+}
+.composer.dictating #stop::after { content: attr(aria-label); font-size: 13px; }
+#run-line.paused .spinner {
+  --size: 12px;
+  animation: none;
+  mask: none;
+  border-radius: 2px;
+  background: linear-gradient(to right, currentColor 35%, transparent 35% 65%, currentColor 65%);
+}
+#run-line.paused .working { color: var(--dim); }
+#control-chip:has(select:disabled) { cursor: default; }
+#control-chip select:disabled { opacity: 1; color: inherit; }
+#control-chip:has(select:disabled) .chevron { visibility: hidden; }
+.perm[aria-busy='true'] .row [role='status'] { margin-right: auto; }

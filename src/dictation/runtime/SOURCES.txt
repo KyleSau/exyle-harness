@@ -1,0 +1,28 @@
+Dictation runtime: third-party code run by the hidden dictation window (../host.html, ../dictation-worker.js)
+============================================================================================================
+
+Copied 16 Dec 2026 from the packages' published tarballs at https://registry.npmjs.org, each checked against the
+registry's integrity hash:
+
+  @huggingface/transformers 4.3.2   Apache License 2.0, see LICENSE.transformers.txt (the package's own).
+                                    File: dist/transformers.web.min.js.
+  onnxruntime-web 1.31.1            MIT License, Copyright (c) Microsoft Corporation, see LICENSE.onnxruntime-web.txt
+                                    (the package names the license but ships no LICENSE file; this is the MIT text).
+                                    Files: dist/ort.webgpu.bundle.min.mjs (renamed .js so it is served as JavaScript)
+                                    and dist/ort-wasm-simd-threaded.asyncify.wasm.
+
+Changes made here
+-----------------
+transformers.web.min.js imports two packages by name ("onnxruntime-web/webgpu" and "onnxruntime-common"); both
+imports were pointed at ./ort.webgpu.bundle.min.js, which contains both. The source-map comments were dropped.
+Nothing else in any file was changed.
+
+The speech model is not here: the app downloads it once from huggingface.co (onnx-community/whisper-small, converted
+from openai/whisper-small, Apache License 2.0) at the revision ../models.json names, and checks every file.
+
+sha256 of the files as they are here:
+  2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c  LICENSE.onnxruntime-web.txt
+  cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  LICENSE.transformers.txt
+  ca319e9539cd0f1e291cf56074760121eaf39650f5dbf84b6e52c07f4b2944ec  ort-wasm-simd-threaded.asyncify.wasm
+  c339bffdf18117b2d6a2a0d9c5e62f0f1134a5c31031aa77a86cf2abed6befff  ort.webgpu.bundle.min.js
+  da7c9876cd35fde50b7294dd33b2763edae0460d2ed1bb3348f9fa0fddf76a35  transformers.web.min.js

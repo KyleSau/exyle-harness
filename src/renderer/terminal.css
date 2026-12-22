@@ -1,0 +1,75 @@
+/* Terminals (terminal.js): the title bar button and the drawer at the bottom of the main column. Colors come from the
+   theme's variables, so every theme (and the redesign's five) needs nothing more here. */
+
+.term-toggle { gap: 6px; padding-inline: 8px 10px; font-size: 12.5px; font-weight: 540; white-space: nowrap; }
+.titlebar .term-toggle { padding-inline: 8px 10px; }
+.term-toggle svg { width: 17px; height: 17px; }
+.term-toggle[aria-disabled='true'] { opacity: .45; cursor: default; }
+.term-toggle[aria-disabled='true']:hover { background: transparent; }
+@media (max-width: 1100px) {
+  .term-toggle-label { display: none; }
+  .titlebar .term-toggle { padding-inline: 6px; }
+}
+.connecting .term-toggle, .connecting .term-drawer { display: none; }
+
+#main.term-open { padding-bottom: 0; }
+.term-drawer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  height: 300px;
+  min-height: 120px;
+  background: var(--bg);
+  border-top: 1px solid var(--line-2);
+}
+.term-drawer[hidden] { display: none; }
+
+/* The top edge: drag it (or use the arrow keys on it) to change the height. */
+.term-grip { position: absolute; top: -5px; left: 0; right: 0; height: 9px; z-index: 3; cursor: ns-resize; touch-action: none; }
+.term-grip::after { content: ''; position: absolute; left: 0; right: 0; top: 3px; height: 3px; background: transparent; transition: background-color .12s; }
+.term-grip:hover::after, .term-grip.dragging::after, .term-grip:focus-visible::after { background: color-mix(in srgb, var(--accent) 75%, transparent); }
+.term-grip:focus-visible { outline: none; }
+
+.term-bar { display: flex; align-items: center; gap: 2px; flex: none; height: 38px; padding: 0 6px 0 8px; background: var(--rail); border-bottom: 1px solid var(--line); }
+.term-tabs { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.term-tab { display: flex; align-items: center; flex: none; border-radius: 8px; color: var(--dim); }
+.term-tab:hover { background: color-mix(in srgb, var(--bg-3) 70%, transparent); color: var(--text); }
+.term-tab.active { background: var(--bg-3); color: var(--text); }
+.term-tab-btn { display: flex; align-items: baseline; gap: 7px; max-width: 280px; padding: 5px 4px 5px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 560; }
+.term-tab-name { white-space: nowrap; }
+.term-tab-dir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-weight: 450; font-family: var(--mono); font-size: 11.5px; }
+.term-tab.ended .term-tab-name { color: var(--dim); font-style: italic; }
+.term-tab-close { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: 3px; border-radius: 6px; color: var(--dim); font-size: 16px; line-height: 1; }
+.term-tab-close:hover { background: var(--line); color: var(--text); }
+.term-bar .icon-btn { padding: 5px; border-radius: 7px; }
+.term-bar .icon-btn svg { width: 16px; height: 16px; }
+.term-more svg { stroke-width: 2.8; }
+.term-status { flex: 1; min-width: 0; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: 12px; }
+
+.term-more-wrap { position: relative; }
+.term-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 4; display: flex; flex-direction: column; min-width: 220px; padding: 5px; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 10px 32px #0006; }
+.term-menu[hidden] { display: none; }
+.term-menu button { display: block; width: 100%; padding: 7px 10px; border-radius: 6px; text-align: left; font-size: 13px; font-weight: 480; white-space: nowrap; }
+.term-menu button:hover, .term-menu button:focus-visible { background: var(--bg-3); outline: none; }
+.term-menu-line { height: 1px; margin: 4px 3px; background: var(--line); }
+
+.term-body { position: relative; flex: 1; min-height: 0; }
+.term-pane { position: absolute; inset: 0; background: var(--bg); }
+.term-pane[hidden] { display: none; }
+/* FitAddon's rule: the padding goes on .xterm, which terminal.js subtracts when it fits rows and columns. */
+.term-pane .xterm { height: 100%; padding: 6px 0 0 12px; font-variant-ligatures: none; }
+/* xterm 6 colors .xterm itself; its empty viewport, over the padding too, would be black (xterm.css) without this. */
+#term-drawer .xterm-viewport { background-color: transparent; }
+.term-pane .xterm:focus, .term-pane .xterm *:focus { outline: none; }
+.term-probe { display: none; }
+
+/* The redesign's empty page is one scrolling column: with the terminal open its big logo gives way, so the title and
+   the message box stay above the drawer. */
+.main.is-empty.term-open { padding-block: 14px 0; }
+.main.is-empty.term-open .signal { display: none; }
+.main.is-empty.term-open .empty { margin-bottom: 18px; }
+.main.is-empty.term-open .empty h2 { font-size: 30px; }
+@media (max-height: 720px) { .main.is-empty.term-open .starters { display: none; } }

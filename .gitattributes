@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.woff2 binary
+*.wasm binary
+src/renderer/vendor/** -diff linguist-vendored
+src/dictation/runtime/** -diff linguist-vendored
+src/main/vendor/pdfjs-*/** -diff linguist-vendored

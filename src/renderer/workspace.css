@@ -1,0 +1,156 @@
+/* Shared chrome. Keep the task name and the controls for live work visible on small screens. */
+.app { --titlebar: 54px; }
+.titlebar { gap: 18px; }
+.titlebar .brand { font-size: 20px; padding-inline-end: 12px; }
+.titlebar .brand .mark { height: 22px; }
+.titlebar .crumbs { gap: 4px; }
+.titlebar .title { font-size: 14px; font-weight: 590; }
+.titlebar .tb-actions { gap: 3px; }
+.titlebar .chip { font: 530 13px var(--sans); font-variant-numeric: tabular-nums; }
+.titlebar .term-toggle-label, #remote-chip { display: none; }
+.titlebar .remote-mark { font-size: 13px; gap: 6px; }
+.titlebar .tb-actions .update-pill[data-kind="quiet"] { background: none; border: none; margin: 0; padding-inline: 5px; }
+.titlebar .tb-actions .update-pill[data-kind="quiet"] .update-pill-icon { display: none; }
+@media (max-width: 1060px) {
+  .titlebar { gap: 7px; }
+  .titlebar .tb-actions { gap: 0; }
+  .titlebar #balance, .titlebar .update-pill-version:not(:only-child) { display: none; }
+  .titlebar .tb-actions .update-pill[data-kind="quiet"] { display: none; }
+}
+@media (max-width: 940px) {
+  .titlebar .remote-mark:not(.live) #remote-mark-text { display: none; }
+  .titlebar .crumbs #folder-path { max-width: 92px; }
+  .titlebar .tb-actions .icon-btn, .titlebar .tb-actions .chip-btn { padding-inline: 6px; }
+  .titlebar .tb-actions .update-pill { padding-inline: 6px; margin-right: 1px; }
+}
+
+/* The rail keeps navigation, history and computer/account controls in separate groups. */
+.side { padding-inline: 13px; gap: 3px; }
+#new-task {
+  background: var(--selection);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 10px;
+  box-shadow: none;
+  min-height: 42px;
+  margin-bottom: 4px;
+}
+#new-task::after { display: none; }
+#new-task:hover:enabled { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--rail)); }
+#open-folder, #open-settings, .search, #computer-pick { font-size: 14px; font-weight: 490; padding-inline: 12px; gap: 11px; }
+.side #open-folder, .side #computer-pick { color: var(--text); }
+.side #computer-pick { border: none; padding-block: 10px; margin-bottom: 0; }
+.side #computer-pick select { font-weight: 500; text-overflow: ellipsis; }
+.on-other .side #computer-pick, .side #open-folder:hover svg { color: var(--accent); }
+.side :is(#open-folder, #computer-pick, #open-settings) svg { color: var(--dim); }
+.side kbd { font: 500 11.5px var(--sans); }
+.side .tasks { margin-top: 10px; border-color: var(--line); }
+.side .side-label { text-transform: none; letter-spacing: .01em; font: 600 12.5px/1.4 var(--sans); padding-block: 17px 7px; }
+.side .task-btn { line-height: 1.45; padding-block: 9px; font-weight: 460; }
+.side .tasks .pad { line-height: 1.5; padding-block: 10px; }
+.side .task.active .task-btn { background: var(--bg-3); color: var(--text); }
+.side .task.active .task-btn svg { color: var(--accent); }
+.side .side-foot { gap: 0; padding-top: 8px; }
+.side .side-row { padding: 9px 17px 6px; gap: 15px; }
+#active-filter { min-height: 36px; justify-content: flex-start; padding: 7px 12px; font-size: 13px; color: var(--text); }
+#active-filter svg { color: var(--accent); }
+#active-filter[aria-pressed="true"] { background: var(--selection); color: var(--accent); }
+#waiting-count { margin-left: auto; color: var(--warn); }
+
+/* Place the empty composer on the lake at the foot of Exyle's mountain. The scene
+   belongs to the start view only. The reading surface stays plain throughout a task. */
+.main { --gutter: max(24px, (100% - 784px) / 2); }
+.main.is-empty { --gutter: max(24px, (100% - 746px) / 2); padding: 26px 0 5vh; }
+#empty { position: relative; margin: auto 0 30px; }
+.empty .signal {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 -258px;
+  height: max(465px, 71vh);
+  background: linear-gradient(to bottom, var(--bg) 0%, transparent 39%, #040c2085 61%, transparent 87%), url('night.webp') center bottom / cover;
+  mask-image: linear-gradient(to top, transparent, black 30%);
+}
+[data-theme="light"] .empty .signal {
+  background-image: linear-gradient(to bottom, var(--bg) 0%, transparent 36%, #f9fcffd4 65%, transparent 88%), url('day.webp');
+}
+.empty .signal canvas { bottom: 43%; height: 44%; opacity: .35; }
+.connecting .main:has(#connect:not([hidden])) {
+  background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 40%, transparent)), url('night.webp') center / cover;
+}
+[data-theme="light"] .connecting .main:has(#connect:not([hidden])) { background-image: url('day.webp'); }
+#connect-rain { opacity: .25; }
+#connect .connect-card { border-color: var(--edge); padding: clamp(24px, 4vw, 44px); background: color-mix(in srgb, var(--rail) 96%, transparent); }
+#connect .connect-card p { line-height: 1.6; }
+.in-chat .empty .signal canvas, :root:not([data-theme="matrix"]) .empty .signal canvas { display: none; }
+.empty h2 { padding-inline: 20px; font-size: clamp(30px, 3.4vw, 44px); letter-spacing: -.047em; font-weight: 570; }
+:root:not([data-theme="light"]) .empty h2 { text-shadow: 0 2px 20px #05091f80; }
+.main .composer {
+  border-color: var(--line-2);
+  background: color-mix(in srgb, var(--bg-2) 95%, var(--text) 5%);
+  box-shadow: 0 8px 28px var(--shadow);
+  padding: 15px 14px 12px;
+  border-radius: 19px;
+}
+.main.is-empty .composer { padding: 19px 16px 14px; border-color: color-mix(in srgb, var(--text) 22%, var(--bg-2)); }
+.main .composer::before, .main .composer::after { display: none; }
+.main .composer:focus-within { border-color: color-mix(in srgb, var(--accent) 48%, var(--line-2)); }
+.main .composer textarea { padding: 2px 5px; line-height: 1.55; font-size: 16px; }
+.main.is-empty .composer textarea { min-height: 66px; font-size: 17px; }
+.composer-bar { flex-wrap: wrap; gap: 5px; }
+.composer-bar .chip-btn { font-size: 13.5px; padding-block: 8px; }
+.composer-bar #mode-chip { color: var(--text); background: var(--gleam); }
+.composer-bar .round { width: 38px; height: 38px; box-shadow: none; }
+.composer-bar .round.primary { background: var(--accent); }
+.composer-bar #model-chip { max-width: min(360px, 51cqw); }
+#model selectedcontent { display: block; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+#mode selectedcontent small, #model selectedcontent small { display: none; }
+.composer :is(#mode, #model) option { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; font-weight: 620; }
+.composer :is(#mode, #model) option small { grid-area: 2 / 1; display: block; font: 430 12.5px/1.45 var(--sans); color: var(--dim); }
+.composer :is(#mode, #model) option::checkmark { grid-area: 1 / 2; }
+.composer :is(#mode, #model)::picker(select) { min-width: 258px; max-width: min(420px, 90vw); }
+#task-options[aria-expanded="true"] { background: var(--gleam); color: var(--text); }
+#task-options.swarm-on { color: var(--accent); }
+#task-tools {
+  order: 2;
+  width: 100%;
+  border-top: 1px solid var(--edge);
+  margin-top: 6px;
+  padding-top: 8px;
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tool-choices { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.tool-choices #control-chip { margin: 0; }
+.tool-choices #control-chip::before { display: none; }
+#control-chip .control-scope { border-right: 1px solid var(--edge); padding-right: 10px; color: var(--dim); }
+#task-tools > span { flex: 1 1 190px; padding-inline: 6px; }
+#task-tools > span:empty { display: none; }
+.main .starters { gap: 9px; margin-top: 20px; }
+.main .starter { text-decoration: none; background: color-mix(in srgb, var(--rail) 92%, transparent); border: 1px solid var(--edge); border-radius: 20px; padding: 9px 14px; font-size: 13.5px; color: var(--text); }
+.main .starter:hover { background: var(--bg-3); border-color: var(--tint); }
+.main .starter[aria-disabled="true"] { color: var(--dim); }
+.main .starter[aria-disabled="true"] svg { color: var(--dim); }
+.main .starter .external { width: 13px; height: 13px; margin-left: -4px; color: var(--dim); }
+.thread .msg { font-size: 15.5px; line-height: 1.65; }
+.thread .msg.user .bubble { background: var(--bg-2); padding: 12px 18px; border-radius: 18px 18px 5px; }
+.thread .msg.agent { gap: 10px; }
+.thread .msg.agent::before { font-size: 14.5px; padding-left: 30px; }
+.thread .msg.agent > .mark { height: 19px; top: 2px; }
+.thread .perm { padding: 18px; }
+@media (max-height: 680px) {
+  .main.is-empty { padding-block: 18px; }
+  #empty { margin-bottom: 22px; }
+  .main.is-empty .composer textarea { min-height: 50px; }
+  .main .starters { margin-block-start: 14px; }
+  .side .side-foot { padding-block-start: 4px; }
+  .side .side-row { padding-block: 5px; }
+}
+@container (max-width: 505px) {
+  .composer-bar #model-chip { max-width: 35cqw; }
+  #mode-chip { margin-right: auto; }
+  .composer-bar > .grow { display: none; }
+  #task-options { margin-right: auto; }
+  .composer-bar > #send, .composer-bar > #stop { margin-left: 0; }
+}

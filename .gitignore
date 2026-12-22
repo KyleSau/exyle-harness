@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-*/
+out/
+scratch/
+.env
+.env.*
+# Copied in by tools/prepare-engine.js and tools/prepare-search.js when an installer is built.
+engine/
+# The speech model an installer carries (tools/prepare-dictation.js), about 250 MB.
+dictation-model/
+# A voice character lives in the app's data folder, never here.
+*.vrm

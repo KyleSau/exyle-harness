@@ -1,0 +1,21 @@
+/* Demo page only: the app's font from the renderer folder, and a quiet frame around the viewer. */
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../../src/renderer/sans.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: block;
+}
+
+body { overflow: hidden; }
+.demo-tasks { display: flex; flex-direction: column; gap: 1px; padding-top: 10px; }
+.demo-tasks .task-btn.on { background: var(--selection); color: var(--text); }
+.demo-tasks .task-btn.on svg { color: var(--accent); }
+.side-label { padding-top: 14px; }
+.thread { padding-bottom: 28px; }
+.msg.user { max-width: 78%; }
+.demo-note { font-size: 13px; color: var(--dim); }
+.composer { margin-top: 0; }
+.composer .demo-placeholder { padding: 2px 6px; min-height: 42px; color: var(--dim); font-size: 15.5px; }
+.composer-bar .grow { flex: 1; }
+.demo-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 8px; font-size: 13px; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.demo-chip svg { width: 15px; height: 15px; }

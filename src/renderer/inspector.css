@@ -1,0 +1,90 @@
+/* The inspector uses a shared right edge for readings and account values. */
+#panel section { padding-block: 20px 22px; }
+#panel section + section { border-top: 1px solid var(--line); }
+.inspector-head, .inspector-head h2, #refresh-me, .sys-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inspector-head { justify-content: space-between; margin-bottom: 16px; }
+.inspector-head h2 { font-size: 16px; font-weight: 620; letter-spacing: -.02em; }
+.inspector-head h2 svg { color: var(--accent); }
+#refresh-me {
+  gap: 6px;
+  margin: -4px -7px -4px 0;
+  padding: 6px 7px;
+  color: var(--dim);
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+#refresh-me svg { width: 15px; height: 15px; }
+#refresh-me:hover:enabled { color: var(--text); background: var(--bg-3); }
+#refresh-me:active:enabled { background: var(--selection); }
+#refresh-me[aria-busy] { color: var(--accent); opacity: 1; }
+#refresh-me[aria-busy] svg { animation: account-refresh 1s linear infinite; }
+@keyframes account-refresh { to { transform: rotate(360deg); } }
+
+#panel dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  align-items: baseline;
+  gap: 9px 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#panel dt { color: var(--dim); }
+#panel dd { margin: 0; text-align: right; font-weight: 550; overflow-wrap: anywhere; }
+#panel .balance { color: var(--accent); font: 600 18px/1.2 var(--mono); }
+#panel .balance.low { color: var(--warn); }
+#account dl + p { margin-top: 14px; line-height: 1.45; }
+
+#sys-at { font: 12px var(--mono); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inspector-head h2 { white-space: nowrap; }
+#system { display: grid; gap: 20px; }
+.sys-metric { display: grid; gap: 7px; min-width: 0; }
+.sys-row { align-items: baseline; font-size: 13.5px; font-weight: 540; }
+.sys-row .dim { font-weight: 400; }
+.sys-row strong { margin-left: auto; font: 600 14px var(--mono); }
+.sys-sub { overflow-wrap: anywhere; }
+#system .bar {
+  height: 8px;
+  background: var(--line-2);
+  mask-image: repeating-linear-gradient(90deg, black 0 4px, transparent 4px 6px);
+}
+#system .bar span { display: block; height: 100%; background: var(--accent); }
+#system .disk.warn .bar span { background: var(--warn); }
+#system .disk.low .bar span { background: var(--bad); }
+#system .disk.warn strong { color: var(--warn); }
+#system .disk.low strong { color: var(--bad); }
+/* One minute of readings per graph (processor, memory, graphics card), in one style. The panel can be made wider
+   or narrower, so the lines and the dot on the latest reading keep their size in pixels. */
+.sys-trace {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 56px;
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 100% 25%, calc(100% / 12) 100%;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+/* Pinned to the box's edges: in a grid row of no set height, a 100% height fell back to the drawing's own shape, so a
+   wider panel made it taller than its box and it spilled over the rows above and below. */
+.sys-trace svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; color: var(--accent); overflow: visible; }
+.sys-trace polygon { fill: currentColor; fill-opacity: .12; stroke: none; }
+.sys-trace polyline { vector-effect: non-scaling-stroke; }
+.sys-trace path { vector-effect: non-scaling-stroke; stroke-width: 6px; stroke-linecap: round; }
+.exyle-memory { border-top: 1px solid var(--line); padding-top: 17px; }
+#panel .exyle-memory dl { row-gap: 5px; }
+.exyle-memory dd { font: 12.5px var(--mono); }
+@media (max-height: 760px) {
+  #panel section { padding-block: 14px; }
+  .inspector-head { margin-bottom: 10px; }
+  #panel dl { row-gap: 5px; }
+  #system { gap: 13px; }
+  .sys-metric { gap: 5px; }
+  .exyle-memory { padding-top: 12px; }
+}

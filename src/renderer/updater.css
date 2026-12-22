@@ -1,0 +1,44 @@
+/* The update window, its note and the Settings line (updater-ui.js). Colors and shapes come from styles.css. */
+.update-modal { width: min(460px, 92vw); }
+.update-modal .modal-body h2 { margin: 0; }
+.update-modal .modal-body > p { margin: 0; }
+.update-busy { color: var(--warn); border: 1px dashed var(--line-2); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+.update-progress { display: flex; align-items: center; gap: 12px; }
+.update-progress progress { flex: 1; height: 8px; appearance: none; border: 0; border-radius: 4px; background: var(--bg-3); overflow: hidden; }
+.update-progress progress::-webkit-progress-bar { background: var(--bg-3); border-radius: 4px; }
+.update-progress progress::-webkit-progress-value { background: var(--accent); border-radius: 4px; transition: width .2s ease; }
+.update-row { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; }
+.update-row #update-version { font-weight: 560; }
+.update-note { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: flex; align-items: center; gap: 10px; max-width: 360px; padding: 9px 8px 9px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg-2); color: var(--dim); font-size: 13px; box-shadow: 0 8px 30px var(--shadow); }
+.update-note[hidden] { display: none; }
+.update-note .icon-btn { font-size: 16px; line-height: 1; padding: 2px 7px; }
+
+/* The version pill in the title bar. It takes the theme's colors, as the rest of the bar does. */
+.titlebar .update-pill { -webkit-app-region: no-drag; display: inline-flex; align-items: center; gap: 7px; height: 30px; margin-right: 6px; padding: 0 11px 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-2); color: var(--dim); font: inherit; font-size: 12.5px; font-weight: 560; white-space: nowrap; cursor: pointer; }
+.titlebar .update-pill:hover:not(:disabled) { background: var(--bg-3); color: var(--text); }
+.titlebar .update-pill:disabled { cursor: default; opacity: 1; }
+.update-pill-version { font: 12px var(--mono); color: var(--dim); }
+.update-pill-label[hidden], .update-pill-version[hidden] { display: none; }
+.update-pill-icon { width: 12px; height: 12px; flex: none; border-radius: 50%; border: 1.5px solid currentColor; opacity: .75; position: relative; }
+/* An update is waiting: filled accent, the label says what one click does. */
+.titlebar .update-pill[data-kind='update'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.titlebar .update-pill[data-kind='update']:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--text)); color: var(--accent-ink); }
+.update-pill[data-kind='update'] .update-pill-version { color: color-mix(in srgb, var(--accent-ink) 72%, var(--accent)); }
+.update-pill[data-kind='update'] .update-pill-icon { border: 0; opacity: 1; }
+.update-pill[data-kind='update'] .update-pill-icon::before { content: ''; position: absolute; left: 5px; top: 1px; width: 2px; height: 7px; background: currentColor; border-radius: 1px; }
+.update-pill[data-kind='update'] .update-pill-icon::after { content: ''; position: absolute; left: 2.5px; top: 4.5px; width: 5px; height: 5px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+/* Downloading or restarting: a turning ring. */
+.update-pill[data-kind='busy'] { color: var(--text); }
+.update-pill[data-kind='busy'] .update-pill-icon { border-color: var(--line-2); border-top-color: var(--accent); opacity: 1; animation: update-pill-turn .9s linear infinite; }
+@keyframes update-pill-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .update-pill[data-kind='busy'] .update-pill-icon { animation: none; } }
+.still .update-pill[data-kind='busy'] .update-pill-icon { animation: none; }
+/* Just updated: a check. */
+.titlebar .update-pill[data-kind='done'] { border-color: var(--tint); background: var(--selection); color: var(--accent); }
+.update-pill[data-kind='done'] .update-pill-icon { border-color: var(--accent); opacity: 1; }
+.update-pill[data-kind='done'] .update-pill-icon::after { content: ''; position: absolute; left: 3px; top: 1px; width: 3px; height: 6px; border-right: 1.5px solid var(--accent); border-bottom: 1.5px solid var(--accent); transform: rotate(45deg); }
+.titlebar .update-pill[data-kind='error'] { border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); background: color-mix(in srgb, var(--warn) 10%, var(--bg-2)); color: var(--warn); }
+/* Nothing to do: just the version, as "v0.1.0". */
+.update-pill[data-kind='quiet'] .update-pill-icon { display: none; }
+.update-pill[data-kind='quiet'] .update-pill-version::before { content: 'v'; }
+.titlebar .update-pill[data-kind='quiet'] { padding: 0 10px; }
