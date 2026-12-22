@@ -141,11 +141,13 @@ const WORK_AGENTS = Object.freeze({
  * Swarm mode (main/swarm.js): the agents its controller runs in child sessions of a task. Hidden, so they are not in
  * the Mode menu (that list is chat, build, plan) and the build agent's task tool cannot start them. `steps` caps the
  * model calls of one turn; at the cap the engine asks for a text answer. What every swarm agent goes without: helpers of
- * its own, questions to the person (the window cannot answer a child session's), work outside the folder, the shared
- * browser, the mouse and keyboard, superbot-tools, pictures and video. Edits and commands follow the app's mode; on
- * top of that each worker's session rule makes every edit ask, so the controller decides which files are whose.
+ * its own, questions to the person (the window cannot answer a child session's), work outside the folder, and the
+ * superbot-tools that write files or run commands (they would go past the split of the files). The browser, the apps
+ * and pictures are off here and given per part, for the parts whose plan names them (swarmGrants): there is one browser
+ * and one mouse, so the controller hands them to one part at a time. Edits and commands follow the app's mode; on top
+ * of that each worker's session rule makes every edit ask, so the controller decides which files are whose.
  */
-const SWARM_STEPS = { plan: 15, worker: 40, check: 30 };
+const SWARM_STEPS = { plan: 15, worker: 80, check: 30 };
 const SWARM_OFF = {
   task: 'deny', question: 'deny', doom_loop: 'deny', external_directory: 'deny', plan_enter: 'deny', plan_exit: 'deny',
   'web_*': 'deny', 'computer_*': 'deny', 'sbt_*': 'deny', media_create_image: 'deny', media_make_video: 'deny',
@@ -153,7 +155,25 @@ const SWARM_OFF = {
 /** The engine's own rule for reading: .env files ask first. */
 const READ_RULES = { '*': 'allow', '*.env': 'ask', '*.env.*': 'ask', '*.env.example': 'allow' };
 
-function swarmAgents() {
+/** What a part of a swarm can be given besides files, commands and the web, and the tools behind each. */
+const SWARM_USES = ['browser', 'apps', 'pictures'];
+/**
+ * The session rules that give a swarm's part what its plan names. mode: 'allow' (Don't ask) or 'ask' (Ask first: the
+ * steps that act go to the person, the ones that look do not). The later rule wins, so the catch-all goes first and a
+ * page's own code stays denied.
+ */
+function swarmGrants(uses = [], mode = 'ask') {
+  const rules = [];
+  const add = (map) => { for (const [permission, action] of Object.entries(map)) rules.push({ permission, pattern: '*', action }); };
+  if (uses.includes('browser')) add({ ...browserPermissions(mode), 'web_*': mode });
+  if (uses.includes('apps')) add({ ...computerPermissions(mode), 'computer_*': mode });
+  if (uses.includes('pictures')) add({ media_create_image: 'allow', media_make_video: 'allow' });
+  return rules;
+}
+
+function swarmAgents(web = 'allow') {
+  // Looking things up on the web, as Chat has it: the page reader, research, a site's pages. None of it changes anything.
+  const look = superbotChatPermissions(web);
   return {
     'swarm-plan': {
       mode: 'primary',
@@ -167,7 +187,7 @@ function swarmAgents() {
       hidden: true,
       description: 'Swarm: one agent working on its own part of a task.',
       steps: SWARM_STEPS.worker,
-      permission: { ...SWARM_OFF },
+      permission: { ...SWARM_OFF, ...look },
     },
     'swarm-check': {
       mode: 'primary',
@@ -415,8 +435,8 @@ function engineConfig({ gatewayURL, control = 'ask', dataDir, workspace, browser
   if (mode === 'allow') cfg.permission = { '*': 'allow', external_directory: 'allow', doom_loop: 'allow', ...cfg.permission, 'web_*': 'allow', 'computer_*': 'allow', 'sbt_*': 'allow' };
   // Debug and Loop (the Mode menu): Code's tools and rules (nothing of their own here, so they follow the app's mode
   // like the build agent); the window sends each one's instruction with the message (renderer MODE_SYSTEM).
-  cfg.agent = { chat: chatAgent(web, cfg.permission.skill), ...WORK_AGENTS, ...swarmAgents() };
+  cfg.agent = { chat: chatAgent(web, cfg.permission.skill), ...WORK_AGENTS, ...swarmAgents(web) };
   return cfg;
 }
 
-module.exports = { engineConfig, WORK_AGENTS, swarmAgents, SWARM_STEPS, SWARM_OFF, catalogModel, CHAT_AGENT, chatAgent, searchServer, superbotToolsServer, mediaServer, browserServer, superbotPermissions, browserPermissions, computerPermissions, computerServer, findBrowser, instructionsFor, CONTROL, BROWSER_LOOK, BROWSER_ACT, COMPUTER_LOOK, COMPUTER_ACT, SB_WEB_LOOK, SB_LOCAL_LOOK, SB_NEVER_FREE, INSTRUCTIONS, PRICE, LIMIT };
+module.exports = { engineConfig, WORK_AGENTS, swarmAgents, swarmGrants, SWARM_USES, SWARM_STEPS, SWARM_OFF, catalogModel, CHAT_AGENT, chatAgent, searchServer, superbotToolsServer, mediaServer, browserServer, superbotPermissions, browserPermissions, computerPermissions, computerServer, findBrowser, instructionsFor, CONTROL, BROWSER_LOOK, BROWSER_ACT, COMPUTER_LOOK, COMPUTER_ACT, SB_WEB_LOOK, SB_LOCAL_LOOK, SB_NEVER_FREE, INSTRUCTIONS, PRICE, LIMIT };

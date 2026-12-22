@@ -71,7 +71,7 @@
     steps.push('chip: off for a new task; locked with "Swarm needs a paid plan." on a free plan, open when unlimited or paid');
     chip.click();
     if (chip.getAttribute('aria-pressed') !== 'true' || !$('composer-error').hidden) throw new Error('the chip did not turn on');
-    if ($('input').placeholder !== 'Describe a big task. Swarm splits it across agents') throw new Error(`placeholder: ${$('input').placeholder}`);
+    if ($('input').placeholder !== 'Say what you want done. Swarm splits it across agents') throw new Error(`placeholder: ${$('input').placeholder}`);
     steps.push(`chip on: "${$('input').placeholder}"`);
     await shot('1-chip-on');
 
@@ -191,7 +191,7 @@
     if (thread.querySelector('.sw-card')?.dataset.phase !== 'done') throw new Error('no card after coming back to the task');
     // The computer list refreshes on its own: it must leave the message box's hint as the task set it.
     await x.refreshComputers();
-    if ($('input').placeholder !== 'Describe a big task. Swarm splits it across agents') throw new Error(`the hint after the computer list: ${$('input').placeholder}`);
+    if ($('input').placeholder !== 'Say what you want done. Swarm splits it across agents') throw new Error(`the hint after the computer list: ${$('input').placeholder}`);
     steps.push('chip remembered per task; the viewer closed when another task opened; the card is back with the task; the hint stays after the computer list');
 
     const words = [card, viewer(), chip].map((n) => n.textContent).join(' ') + [...document.querySelectorAll('.sw-viewer [title], .sw-viewer [aria-label], .sw-card [title]')].map((n) => `${n.title} ${n.getAttribute('aria-label') || ''}`).join(' ');

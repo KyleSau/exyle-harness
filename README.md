@@ -27,9 +27,16 @@ is made. Everything else works without it.
 
 ## Swarm
 
-Turn on **Swarm** beside the message box and describe a big task. A lead agent reads the project and splits the work
-into parts. Agents work on the parts at the same time, each on its own files. A check then reads the combined work and
-runs the tests, and a summary goes into the chat.
+Turn on **Swarm** beside the message box and say what you want done. A lead agent splits the work into parts. Agents
+work on the parts at the same time, each on its own files. A check then reads the combined work and runs the tests, and
+a summary goes into the chat.
+
+Agents do the work, not only plan it. Each one has files, commands, web search and the page reader. The lead also gives
+a part the browser, the apps on your computer (Windows) or pictures and video when it needs them. There is one browser
+and one mouse, so one agent at a time uses each and the others go on meanwhile. A swarm follows your approval setting,
+in a chat as in a folder; a chat's swarm keeps its files in a folder of its own. In Read only and Plan it only looks
+things up. Agents are told to leave signing in, making accounts, CAPTCHAs, codes and payments to you, and to list those
+steps under "Needs you".
 
 While it runs you can:
 
@@ -40,7 +47,7 @@ While it runs you can:
   the plan waits for you, a message changes the plan.
 - **Try a part again.** A failed part goes on where it stopped, and so do the parts that waited for it.
 
-When the agents finish, the lead reads their reports and adds parts for anything missing or unfinished, at most twice.
+When the agents finish, the lead reads their reports and adds parts for anything missing, unfinished or only described, at most twice.
 
 ![The same swarm as a timeline](docs/swarm-timeline.png)
 

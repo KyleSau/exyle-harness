@@ -101,7 +101,7 @@
       for (const c of old.values()) c.remove();
     }
 
-    const KINDS = [['read', 'file', 'read'], ['search', 'search', 'searched'], ['edit', 'edit', 'edited'], ['run', 'terminal', 'commands run'], ['web', 'globe', 'web pages'], ['failed', 'close', 'steps that failed']];
+    const KINDS = [['read', 'file', 'read'], ['search', 'search', 'searched'], ['edit', 'edit', 'edited'], ['run', 'terminal', 'commands run'], ['web', 'globe', 'web pages'], ['act', 'pulse', 'actions on pages, in apps, or pictures made'], ['failed', 'close', 'steps that failed']];
 
     function timeOf(a, n) {
       if (!a.startedAt) return '';
@@ -171,6 +171,7 @@
           const on = a.deps.map((d) => n.byId.get(d)).filter((d) => d && d.status !== 'done');
           if (a.role === 'check') return { what: 'Runs when the agents are done', tone: 'plain' };
           if (a.role === 'summary') return { what: 'Writes the answer in the task', tone: 'plain' };
+          if (a.waitsOn) return { what: { browser: 'Waits for the browser: one agent uses it at a time', apps: 'Waits for the mouse and keyboard: one agent uses them at a time' }[a.waitsOn], tone: 'plain' };
           return { what: on.length ? `Waits for ${on.map((d) => d.title).join(', ')}` : 'Next in line', tone: 'plain' };
         }
         if (a.replaced) return { ic: '', what: 'A later part took this over', tone: 'plain' };
@@ -396,13 +397,13 @@
       const axis = h('div', 'sw-tl-axis', { 'aria-hidden': 'true' });
       const rows = h('div', 'sw-tl-rows');
       const key = (kind, word) => h('span', 'sw-tl-key', null, [h('i', 'sw-tl-m', { 'data-kind': kind }), word]);
-      const legend = h('div', 'sw-tl-legend', null, [h('span', 'sw-tl-key', null, [h('i', 'sw-tl-kbar'), 'At work']), key('edit', 'File changed'), key('run', 'Command'), key('failed', 'Step failed'), key('other', 'Other step'),
+      const legend = h('div', 'sw-tl-legend', null, [h('span', 'sw-tl-key', null, [h('i', 'sw-tl-kbar'), 'At work']), key('edit', 'File changed'), key('run', 'Command'), key('act', 'Action'), key('failed', 'Step failed'), key('other', 'Other step'),
         h('span', 'sw-tl-key', { hidden: '' }, [h('i', 'sw-tl-kbar wait'), 'Waiting for you'])]);
       const none = h('p', 'sw-tl-none', null, 'Nothing has started yet.');
       el.append(h('div', 'sw-tl-in', null, [axis, rows]), none, legend);
       let selected = '';
       const pct = (v, span) => `${Math.max(0, Math.min(100, (v / span) * 100)).toFixed(3)}%`;
-      const KIND = { edit: 'edit', run: 'run', failed: 'failed' };
+      const KIND = { edit: 'edit', run: 'run', act: 'act', failed: 'failed' };
 
       function render(n) {
         const start = n.startedAt;
@@ -457,7 +458,7 @@
           }
           const worked = spans.reduce((t, s) => t + Math.max(0, s[1] - s[0]), 0);
           setText(b.children[3], spans.length ? fmtDur(worked) : k.STATUS_WORD[a.status]);
-          const steps = Object.entries(a.calls).filter(([, v]) => v).map(([x, v]) => `${v} ${{ read: 'read', edit: 'edits', run: 'commands', search: 'searches', web: 'web', other: 'other', failed: 'failed' }[x]}`).join(', ');
+          const steps = Object.entries(a.calls).filter(([, v]) => v).map(([x, v]) => `${v} ${{ read: 'read', edit: 'edits', run: 'commands', search: 'searches', web: 'web', act: 'actions', other: 'other', failed: 'failed' }[x]}`).join(', ');
           b.children[2].title = spans.length ? `${fmtWhen(spans[0][0])}, at work for ${fmtDur(worked)}${spans.length > 1 ? ` in ${spans.length} stretches` : ''}${steps ? `\n${steps}` : ''}` : '';
           setAttr(b, 'aria-label', `${a.role === 'worker' ? `Agent ${a.index}, ${a.title}` : nameOf(a)}. ${k.STATUS_WORD[a.status]}. ${spans.length ? `Started ${fmtDur(spans[0][0] - start)} in, worked ${fmtDur(worked)}${steps ? `: ${steps}` : ''}.` : ''} Show its details`);
         });

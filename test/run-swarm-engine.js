@@ -14,10 +14,12 @@
  * and the summary lands in the task; Stop all leaves GET /session/status with nothing busy and the gate empty; quit
  * marks a working swarm stopped. Review additions: GET /permission (what the window and phones list) drops a swarm
  * agent's open request; two edits in one model step, the refused one asked first, keep the allowed one; a read-only
- * swarm in a chat is offered no commands or edits under "Don't ask"; with five agents at work the swarm holds four
+ * swarm is offered no commands or edits under "Don't ask"; with five agents at work the swarm holds four
  * gate slots and the person's own call goes out at once. Swarm 8: a message to an agent at work reaches its very next
  * model call, in the same turn and under the same prompt; its to-do list, lines changed and last words reach the
- * snapshot; the lead reads the reports and adds one part for what is left.
+ * snapshot; the lead reads the reports and adds one part for what is left. Swarm 9 (SWARM_ONLY=act runs only this one):
+ * started in a chat, an agent fills in and sends a form in a real, hidden browser while a second one waits for its turn,
+ * and a third writes a file into the swarm's own folder.
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -57,7 +59,7 @@ async function until(fn, ms, what) {
 const textOf = (c) => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((p) => (p && (p.text || (p.type === 'image_url' ? '[image]' : ''))) || '').join('') : '');
 
 function standIn(ws) {
-  const st = { calls: [], workersNow: 0, maxWorkers: 0, hanging: 0, hangClosed: 0, hangStarted: 0, toolResults: {}, me: { plan: 'pro', plan_status: 'active' } };
+  const st = { calls: [], workersNow: 0, maxWorkers: 0, hanging: 0, hangClosed: 0, hangStarted: 0, toolResults: {}, sent: [], me: { plan: 'pro', plan_status: 'active' } };
   const abs = (rel) => path.join(ws, ...rel.split('/'));
   const server = http.createServer((req, res) => {
     const chunks = [];
@@ -68,6 +70,16 @@ function standIn(ws) {
         res.end(JSON.stringify(v));
       };
       if (req.method === 'GET' && req.url === '/v1/me') return json(200, st.me);
+      // The page swarm 9 works on: a form, and what it sent.
+      if (req.method === 'GET' && req.url === '/form') {
+        res.writeHead(200, { 'content-type': 'text/html' });
+        return res.end('<!doctype html><title>Sign the book</title><h1>Guest book</h1><form method="post" action="/sent"><label>Name <input name="who"></label> <button>Send it</button></form>');
+      }
+      if (req.method === 'POST' && req.url === '/sent') {
+        st.sent.push(Buffer.concat(chunks).toString('utf8'));
+        res.writeHead(200, { 'content-type': 'text/html' });
+        return res.end('<!doctype html><title>Thanks</title><h1>Your entry is in the book</h1>');
+      }
       if (req.method === 'GET' && req.url === '/v1/models') return json(200, { data: [{ id: 'exyle' }] });
       if (req.method !== 'POST' || req.url !== '/v1/chat/completions') return json(404, { error: { message: 'Not here.' } });
       let body = {};
@@ -148,6 +160,13 @@ function standIn(ws) {
         if (/SWARM-RUN-6/.test(users.join('\n'))) {
           return say(`\`\`\`json\n${JSON.stringify({ goal: 'Look only', tasks: [{ id: 'r', title: 'Part R', brief: 'WORKER-R: look around.', scope: [], kind: 'research' }], check: false })}\n\`\`\``);
         }
+        if (/SWARM-RUN-9/.test(users.join('\n'))) {
+          return say(`\`\`\`json\n${JSON.stringify({ goal: 'Sign the book and note it down', tasks: [
+            { id: 'one', title: 'Sign the book', brief: 'WORKER-BONE: sign the book.', kind: 'act', uses: ['browser'], scope: [] },
+            { id: 'two', title: 'Look at the book', brief: 'WORKER-BTWO: open the book.', kind: 'act', uses: ['browser'], scope: [] },
+            { id: 'note', title: 'Write the note', brief: 'WORKER-NOTE: write note.md.', kind: 'edit', scope: ['note.md'] },
+          ], check: false })}\n\`\`\``);
+        }
         const n = /SWARM-RUN-3/.test(users.join('\n')) ? 2 : /SWARM-RUN-7/.test(users.join('\n')) ? 5 : 4;
         return say(`\`\`\`json\n${JSON.stringify({ goal: 'Hang', tasks: Array.from({ length: n }, (_, i) => ({ id: `h${i + 1}`, title: `Hang ${i + 1}`, brief: `WORKER-HANG part ${i + 1}`, scope: [`h${i + 1}.txt`] })), check: true })}\n\`\`\``);
       }
@@ -208,6 +227,24 @@ function standIn(ws) {
           return say('Changed: m.txt\nChecked: it holds two lines\nLeft: the index is not updated');
         }
         if (marker === 'N') return step === 0 ? tool('write', { filePath: abs('index.txt'), content: 'm.txt\n' }) : say('Changed: index.txt\nChecked: ok\nLeft: none.');
+        const refOf = (word) => (new RegExp(`${word}[^\\n]*\\[ref=(\\w+)\\]`).exec(tools[tools.length - 1] || '') || [])[1] || 'none';
+        const site = `http://${req.headers.host}`;
+        if (marker === 'BONE') {
+          if (step === 0) return tool('web_browser_navigate', { url: `${st.base}/form` });
+          if (step === 1) return tool('web_browser_snapshot', {});
+          if (step === 2) {
+            st.button = refOf('button "Send it"');
+            return tool('web_browser_type', { element: 'Name', target: refOf('textbox'), text: 'Swarm agent' });
+          }
+          if (step === 3) return tool('web_browser_click', { element: 'Send it', target: st.button });
+          if (step === 4) return tool('web_browser_snapshot', {});
+          return say(`Did: signed the book at ${site}/form.\nChecked: ${/Your entry is in the book/.test(tools[tools.length - 1]) ? 'the page says the entry is in the book' : 'NOT SEEN'}.\nLeft: none.`);
+        }
+        if (marker === 'BTWO') return step === 0 ? tool('web_browser_navigate', { url: `${st.base}/form` }) : say('Did: opened the book.\nChecked: it shows the form.\nLeft: none.');
+        if (marker === 'NOTE') {
+          const file = (/Files you may change: (\S+)/.exec(system) || [])[1] || 'nowhere.md';
+          return step === 0 ? tool('write', { filePath: path.join(st.chats, file), content: 'The book is signed.\n' }) : say(`Did: wrote ${file}.\nChecked: ok.\nLeft: none.`);
+        }
         if (marker === 'R') return step === 0 ? tool('bash', { command: 'echo read-only-ran', description: 'Print a line' }) : say('Changed: nothing. Checked: looked around. Left: none.');
         return say('Changed: nothing. Checked: nothing. Left: no marker.');
       }
@@ -250,6 +287,7 @@ async function main() {
   const port = await listenOn(server, [8951, 8952, 8953, 8954, 8955, 8956, 8957, 8958, 8959]);
   const base = `http://127.0.0.1:${port}`;
   log('stand-in gateway on', base);
+  Object.assign(st, { base, chats });
 
   const engine = new Engine({ dataDir: path.join(userData, 'engine') });
   // What the swarm's model calls carry through the gate (main's forwarder reads x-opencode-session-id).
@@ -291,6 +329,7 @@ async function main() {
       if (ev.type === 'permission.asked') asked.push({ sessionID: ev.properties.sessionID, permission: ev.properties.permission, patterns: ev.properties.patterns, hidden: ipc.hides(ev) });
     });
 
+    if (process.env.SWARM_ONLY !== 'act') {
     // ---------- swarm 1: Ask first, 4 parts, at most 2 at once ----------
     const task = await engine.request('POST', '/session', { title: 'swarm run' });
     const first = await call('swarm:start', { sessionId: task.id, text: 'SWARM-RUN-1: write the four notes files, one per part.', where: 'project', approval: 'ask', limits: { maxAgents: 8, atOnce: 2, check: true, tokenCap: 2000000 } });
@@ -424,10 +463,10 @@ async function main() {
     log('swarm 5', snap5.phase, 'P', P.status, 'files', P.files, 'outside', P.outside, 'step-2 tool results', pStep2.toolTexts.map((x) => x.replace(/\s+/g, ' ').slice(0, 100)));
     check('parallel edits: the step\'s own edit was written although the other file was refused in the same step', snap5.phase === 'done' && read('p1.txt') === 'P1 was here\n' && read('p2.txt') === 'P2 was here\n' && read('q.txt') === 'Q was here\n' && P.outside.includes('q.txt') && pStep2.toolTexts.some((x) => /belongs to Part Q/.test(x)), { p1: read('p1.txt'), p2: read('p2.txt'), q: read('q.txt'), outside: P.outside });
 
-    // ---------- swarm 6 (review): a read-only swarm (a chat) under "Don't ask" runs no commands ----------
+    // ---------- swarm 6 (review): a read-only swarm (Plan mode) under "Don't ask" runs no commands ----------
     const task6 = await engine.request('POST', '/session', { title: 'read only' }, { directory: chats });
-    const sixth = await call('swarm:start', { sessionId: task6.id, text: 'SWARM-RUN-6: look around only.', where: 'chat', approval: 'auto', limits: { atOnce: 1 } });
-    check('a swarm in a chat is read only', sixth.approval === 'read', sixth.approval);
+    const sixth = await call('swarm:start', { sessionId: task6.id, text: 'SWARM-RUN-6: look around only.', where: 'chat', agent: 'plan', approval: 'auto', limits: { atOnce: 1 } });
+    check('a swarm in Plan mode is read only', sixth.approval === 'read', sixth.approval);
     const snap6 = await until(async () => {
       const x = await call('swarm:get', sixth.id);
       return ['done', 'stopped', 'failed'].includes(x.phase) ? x : null;
@@ -477,6 +516,28 @@ async function main() {
     check('lines changed and kinds of steps, from the engine\'s own events', M.changes.length === 1 && M.changes[0].file === 'm.txt' && M.changes[0].add === 2 && M.calls.edit === 1 && M.context > 0, { changes: M.changes, calls: M.calls, context: M.context });
     check('follow-up: the lead read "Left" and added one part, which ran', snap8.phase === 'done' && snap8.round === 1 && N && N.id !== 'm' && N.status === 'done' && read('index.txt') === 'm.txt\n' && snap8.agents.filter((a) => a.role === 'worker').length === 2, snap8.agents.map((a) => `${a.id}:${a.status}:${a.round}`));
     check('the lead\'s second look runs in its own session, without tools that change anything', st.calls.filter((c) => c.role === 'follow').length >= 1 && st.calls.filter((c) => c.role === 'follow').every((c) => !c.tools.some((n) => ['edit', 'write', 'bash', 'task', 'apply_patch'].includes(n))), st.calls.filter((c) => c.role === 'follow').length);
+    }
+
+    // ---------- swarm 9: a swarm started in a chat does things: a real browser, one part at a time, and files of its own ----------
+    const task9 = await engine.request('POST', '/session', { title: 'do it' }, { directory: chats });
+    const ninth = await call('swarm:start', { sessionId: task9.id, text: 'SWARM-RUN-9: sign the book and note it down.', where: 'chat', agent: 'chat', approval: 'auto', limits: { atOnce: 3 } });
+    check('a swarm in a chat follows the approval setting', ninth.approval === 'auto', ninth.approval);
+    const snap9 = await until(async () => {
+      const x = await call('swarm:get', ninth.id);
+      return ['done', 'stopped', 'failed'].includes(x.phase) ? x : null;
+    }, 90000, 'swarm 9 to end');
+    const by = (id) => snap9.agents.find((a) => a.id === id);
+    const [one, two, note] = [by('one'), by('two'), by('note')];
+    const nine = (m) => st.calls.filter((c) => c.role === 'worker' && c.marker === m);
+    const has = (c, re) => c.tools.some((n) => re.test(n));
+    log('swarm 9', snap9.phase, 'sent', st.sent, 'one', one.status, one.report, one.activity.map((x) => x.text), 'BONE results', (st.toolResults.BONE || []).map((x) => x.replace(/\s+/g, ' ').slice(0, 160)));
+    check('an agent filled in a form in a real browser and sent it, and saw that it worked', snap9.phase === 'done' && st.sent.join() === 'who=Swarm+agent' && /the entry is in the book/.test(one.report), { sent: st.sent, report: one.report });
+    check('only the parts that were given the browser are offered it, and nobody the mouse, a page script of its own, or tools past the file split', nine('BONE').every((c) => has(c, /^web_browser_click$/)) && nine('NOTE').every((c) => !has(c, /^web_browser_/) && has(c, /^write$/)) && ['BONE', 'NOTE'].every((m) => nine(m).every((c) => !has(c, /^computer_|run_code_unsafe|^sbt_desktop_|^sbt_github|^task$/))), nine('BONE')[0] && nine('BONE')[0].tools.length);
+    check('every agent has the page reader and research', ['BONE', 'NOTE'].every((m) => nine(m).every((c) => has(c, /^sbt_fetch_or_scrape$/) && has(c, /^sbt_deep_research$/))));
+    check('one part at a time holds the browser; the part that does not need it ran meanwhile', two.startedAt >= one.endedAt && note.startedAt < one.endedAt, { one: [one.startedAt, one.endedAt], two: two.startedAt, note: note.startedAt });
+    check('the steps are told in words, without what was typed', one.activity.some((x) => x.text === 'Clicked Send it') && one.calls.act === 3 && !JSON.stringify(one.activity).includes('Swarm agent'), one.calls);
+    const home = path.join(chats, `swarm-${ninth.id.replace('swm_', '')}`);
+    check('a chat\'s swarm keeps its files in a folder of its own, and its answer is told where', fs.existsSync(path.join(home, 'note.md')) && note.files.join() === `${path.basename(home)}/note.md` && st.calls.some((c) => c.role === 'summary' && c.users.some((u) => u.includes(path.basename(home)))), note.files);
   } catch (e) {
     check('run finished without an error', false, `${e.stack || e}`);
     log('engine log tail', engine.log.join('').slice(-3000));

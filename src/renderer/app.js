@@ -218,7 +218,7 @@ const VOICE_ON = false; // spoken chat with Exa (voice-panel.js); the server has
     const other = otherPC();
     if (swarmHolds(sid)) return SWARM_HOLD;
     if (sid && busySession(sid)) return 'Steer it: Exyle reads this at its next step…';
-    if (swarmWanted(sid) && !swarmBlock()) return 'Describe a big task. Swarm splits it across agents';
+    if (swarmWanted(sid) && !swarmBlock()) return swarmReads() ? 'Ask something big. Swarm looks it up with several agents' : 'Say what you want done. Swarm splits it across agents';
     if (sid) return 'Ask a follow-up…';
     if (other) return `Ask Exyle on ${other.name}…`;
     return modeNow() === 'chat' ? 'Ask Exyle anything…' : 'Ask Exyle to work on a task…';
@@ -2543,6 +2543,8 @@ const VOICE_ON = false; // spoken chat with Exa (voice-panel.js); the server has
     if (me.unlimited === true) return true;
     return String(me.plan || 'free') !== 'free' && !['canceled', 'incomplete_expired'].includes(String(me.plan_status || ''));
   }
+  /** Whether a swarm started now only reads, as main/swarm.js start() decides it: Read only, Plan, or Chat picked in a folder. */
+  const swarmReads = () => controlNow() === 'off' || modeNow() === 'plan' || (modeNow() === 'chat' && placeNow() !== 'chat');
   /** Why Swarm cannot be used here and now, or '' when it can. */
   function swarmBlock() {
     if (!api.swarm || otherPC()) return 'Swarm runs on this computer only';
@@ -2607,9 +2609,9 @@ const VOICE_ON = false; // spoken chat with Exa (voice-panel.js); the server has
     chip.hidden = !api.swarm || Boolean(otherPC());
     chip.setAttribute('aria-pressed', String(on));
     $('task-options').classList.toggle('swarm-on', on);
-    $('swarm-note').textContent = on ? 'Several agents will use your Exyle allowance.' : '';
+    $('swarm-note').textContent = !on ? '' : swarmReads() ? 'Agents only look things up here: the mode or approval setting is read only.' : 'Several agents will use your Exyle allowance.';
     chip.setAttribute('aria-disabled', String(Boolean(block)));
-    chip.title = block ? `${block}.` : on ? 'Swarm is on: your next message is split across several agents that work at once. Click to turn it off.' : 'Swarm: split a big task across several agents that work at once';
+    chip.title = block ? `${block}.` : on ? 'Swarm is on: your next message is split across several agents that work at once. Click to turn it off.' : 'Swarm: several agents do a big task at once, with files, commands, the web, the browser, your apps and pictures. They follow your approval setting.';
   }
   /** "Swarm 3/8" in the title bar while a swarm works in the open task (next to the update pill); it opens the viewer. */
   function renderSwarmButton() {

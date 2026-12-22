@@ -21,6 +21,7 @@
 const path = require('node:path');
 const places = require('./places');
 const { SwarmController, approvalOf } = require('./swarm');
+const { findBrowser } = require('./engine-config');
 
 /** The account's kind for Swarm, from GET /v1/me: 'unlimited', 'paid' (a plan that is on), 'free' or 'unknown'. */
 function tierOf(me) {
@@ -78,13 +79,16 @@ function registerSwarm({ app, ipcMain, engine, settings, send, checkpoints, gate
       stop: (sid) => engine.gate && engine.gate.stop(sid),
       resume: (sid) => engine.gate && typeof engine.gate.resume === 'function' && engine.gate.resume(sid),
     },
-    // One checkpoint for the swarm (projects only: a plain chat changes nothing on the computer).
+    // One checkpoint for the swarm (projects only: a chat's swarm keeps its files in a new folder of its own).
     checkpoint: async (dir, sid) => {
       if (!checkpoints || path.resolve(dir).toLowerCase() === path.resolve(chatsDir()).toLowerCase()) return false;
       await checkpoints.dropRedo(dir, sid).catch(() => {});
       return Boolean(await checkpoints.before(dir, sid).catch(() => null));
     },
     tier: () => tier(),
+    // What a part can be given here, as engine-config.js sets the engine up: the browser when Edge or Chrome is there,
+    // the apps on Windows, pictures and video everywhere.
+    can: () => ({ browser: Boolean(findBrowser()), apps: process.platform === 'win32', pictures: true }),
     dataDir: path.join(app.getPath('userData'), 'swarms'),
   });
   controller.on('update', (snapshot) => send('swarm:update', { swarmId: snapshot.id, snapshot }));

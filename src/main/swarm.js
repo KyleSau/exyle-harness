@@ -10,6 +10,10 @@
  *      edit a worker wants comes here first (its session rule makes edits ask): allowed once when the file is one of its
  *      files and no other running worker holds it, refused with a short note otherwise. Other requests (commands) follow
  *      the approval mode: "Ask first" shows them to the person (agent status 'waiting', answered through answer()).
+ *      A part gets the browser, the apps or pictures when its plan names them (`uses`). There is one browser and one
+ *      mouse, so one part at a time holds each: another that needs it starts when that part has ended (`waitsOn`), and
+ *      the parts that do not need it go on meanwhile.
+ *      A swarm started in a chat works the same way; its files go into a folder of its own (baseOf).
  *   3b. Follow-ups: when a part failed, or a report says something is left, the lead reads all the reports in its own
  *      session and may add up to FOLLOW_PARTS parts (phase 'replanning'), at most FOLLOW_ROUNDS times. In "Ask first"
  *      the person says yes to them too, or skips them. So the plan reacts to what the agents find.
@@ -32,7 +36,8 @@
  *   limits: { maxAgents, atOnce, tokenCap, check }, atOnceNow,
  *   tokens: { input, output, reasoning, cacheWrite, total }, tokenWarn,
  *   counts: { queued, running, waiting, done, failed, stopped, skipped }, waiting, checkpoint, stuck: [sessionId],
- *   agents: [{ id, role: 'lead'|'worker'|'check'|'summary', title, brief, kind, scope: [], deps: [], sessionId,
+ *   agents: [{ id, role: 'lead'|'worker'|'check'|'summary', title, brief, kind, uses: [], scope: [], deps: [], sessionId,
+ *              waitsOn: '' | 'browser'|'apps' (a queued part that waits for the one that holds it),
  *              status: 'queued'|'running'|'waiting'|'done'|'failed'|'stopped'|'skipped', startedAt, endedAt, tokens,
  *              tool: { name, target } | null, steps, report, error, retries,
  *              files: [] (changed), outside: [] (files outside its part it tried to change: refused, or changed
@@ -43,7 +48,7 @@
  *              say: '' | the last words it is writing (while it runs), sayKind: 'text'|'reasoning',
  *              todo: [{ text, status: 'pending'|'in_progress'|'completed'|'cancelled' }] (its own to-do list),
  *              changes: [{ file, add, del }] (lines, from the engine's own diffs), context (tokens its last call read),
- *              calls: { read, edit, run, search, web, other, failed }, marks: [[at, kind]] (its steps, for the timeline),
+ *              calls: { read, edit, run, search, web, act, other, failed }, marks: [[at, kind]] (its steps, for the timeline),
  *              spans: [[start, end | 0]] (its turns: when it really worked; 0 = still at it),
  *              told: [{ at, text }] (what the person told it),
  *              live: null | { state: 'model'|'tool'|'retry'|'restart', since, text, tries, seen } (while its turn
@@ -61,6 +66,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
+const { swarmGrants, SWARM_USES } = require('./engine-config');
 
 /** The engine agents (engine-config.js swarmAgents). Hidden from the Mode menu. */
 const AGENT = { plan: 'swarm-plan', worker: 'swarm-worker', check: 'swarm-check' };
@@ -72,6 +78,13 @@ const FINAL = new Set(['done', 'stopped', 'failed']);
 const ENDED = new Set(['done', 'failed', 'stopped', 'skipped']);
 const BUSY = new Set(['running', 'waiting']);
 const RESERVED = new Set(['lead', 'check', 'summary']);
+// There is one browser window and one mouse: a part holds each of these alone, from its start to its end.
+const ALONE = new Set(['browser', 'apps']);
+const USE_WORDS = {
+  browser: 'browser', web_browser: 'browser', site: 'browser', website: 'browser', apps: 'apps', app: 'apps', computer: 'apps', desktop: 'apps', mouse: 'apps',
+  pictures: 'pictures', picture: 'pictures', images: 'pictures', image: 'pictures', video: 'pictures', videos: 'pictures', media: 'pictures',
+};
+const KINDS = ['research', 'edit', 'test', 'act'];
 const STOP_REASONS = { stop: 'stopped', cancel: 'cancelled', cap: 'token cap' };
 const MAX_TASK = 20000;
 const KEEP = 200; // saved swarms kept on disk
@@ -88,7 +101,8 @@ const SPEED_UP_MS = 2 * 60000;
 const SAY_MS = 400; // an agent's streaming words go to the viewer at most this often
 
 const PERSON_SAID_NO = 'The person did not allow this. Do without it, or say in your report what you needed.';
-const NUDGE = 'End your part now with your report: Changed (by file), Checked (how), Left (anything undone or needed from another part).';
+const REPORT = 'Did (what now exists or has happened, with links and file names), Checked (how), Needs you (only what the person must do), Left (anything undone)';
+const NUDGE = `End your part now with your report: ${REPORT}.`;
 // An agent with no sign of life this long (no tool call, no text, no step that worked) is stalled: the engine waiting
 // out an error forever, a hung call. Its turn is cut and tried again in the same session, at most MAX_STALLS times.
 const STALL_MS = 15 * 60000;
@@ -96,8 +110,8 @@ const MAX_STALLS = 2;
 // After a stalled turn is aborted: how long to wait for the engine to say it is idle before going on without it.
 const STALL_GRACE_MS = 60000;
 const stallMinutes = (ms) => Math.max(1, Math.round(ms / 60000));
-const TOLD = 'The person watching this swarm sent you the message above while you worked. Take it into account now, within your part, then end with your report: Changed (by file), Checked (how), Left.';
-const TOLD_AFTER = 'The person watching this swarm sent this after you gave your report. Do it now, within your part, then give your whole report again: Changed (by file), Checked (how), Left.';
+const TOLD = `The person watching this swarm sent you the message above while you worked. Take it into account now, within your part, then end with your report: ${REPORT}.`;
+const TOLD_AFTER = `The person watching this swarm sent this after you gave your report. Do it now, within your part, then give your whole report again: ${REPORT}.`;
 const TOLD_LEAD = 'The person watching this swarm sent this while you worked. Take it into account, then answer with only the JSON, as asked.';
 const GO_ON = 'Go on with your part from where you left off: look at what is already done (the files, your earlier steps) before you change anything, and do not start over.';
 
@@ -250,7 +264,19 @@ function parsePlan(text) {
  * A plan the controller can run: 1..maxAgents parts, unique ids, dependencies only on known parts and never in a
  * cycle (the edge that would close one is dropped), relative scopes. Returns null when no part is left.
  */
-function validatePlan(raw, { maxAgents = DEFAULTS.maxAgents, task = '', readOnly = false, platform = process.platform, taken = [], prefix = 't' } = {}) {
+/** What a plan's part may be given: the known names this computer has; an `act` that names nothing gets the browser. */
+function usesOf(t, kind, scope, can) {
+  const named = Array.isArray(t.uses) ? t.uses : typeof t.uses === 'string' ? t.uses.split(/[,\s]+/) : null;
+  const uses = new Set((named || []).map((x) => USE_WORDS[String(x).trim().toLowerCase().replace(/[\s-]+/g, '_')]).filter(Boolean));
+  if (!named && kind === 'act' && !scope.length) uses.add('browser');
+  return SWARM_USES.filter((x) => uses.has(x) && can[x]);
+}
+
+/** The folder a chat's swarm keeps its files in (a chat has no folder of its own); '' in a project. */
+const baseOf = (s) => (s.where === 'chat' ? `swarm-${s.id.replace(/^swm_/, '')}` : '');
+const underBase = (scope, base) => (base ? [...new Set(scope.map((x) => (x === '**' || x === base ? base : x.startsWith(`${base}/`) ? x : `${base}/${x}`)))] : scope);
+
+function validatePlan(raw, { maxAgents = DEFAULTS.maxAgents, task = '', readOnly = false, platform = process.platform, taken = [], prefix = 't', can = {}, base = '' } = {}) {
   if (!raw || !Array.isArray(raw.tasks)) return null;
   const items = raw.tasks.filter((t) => t && typeof t === 'object').slice(0, maxAgents);
   if (!items.length) return null;
@@ -266,9 +292,10 @@ function validatePlan(raw, { maxAgents = DEFAULTS.maxAgents, task = '', readOnly
     used.add(id.toLowerCase());
     if (t.id != null && !ids.has(String(t.id))) ids.set(String(t.id), id);
     const title = clean(t.title || t.name, 60) || `Part ${i + 1}`;
-    const scope = readOnly ? [] : cleanScope(t.scope || t.files, platform);
-    const kind = ['research', 'edit', 'test'].includes(t.kind) ? t.kind : scope.length ? 'edit' : 'research';
-    return { id, title, brief: block(t.brief || t.prompt || t.description || title, 4000), scope, kind, rawDeps: Array.isArray(t.deps) ? t.deps : Array.isArray(t.depends_on) ? t.depends_on : [] };
+    const scope = readOnly ? [] : underBase(cleanScope(t.scope || t.files, platform), base);
+    const kind = readOnly ? 'research' : KINDS.includes(t.kind) ? t.kind : scope.length ? 'edit' : Array.isArray(t.uses) && t.uses.length ? 'act' : 'research';
+    const uses = readOnly ? [] : usesOf(t, kind, scope, can);
+    return { id, title, brief: block(t.brief || t.prompt || t.description || title, 4000), scope, kind, uses, rawDeps: Array.isArray(t.deps) ? t.deps : Array.isArray(t.depends_on) ? t.depends_on : [] };
   });
   // Dependencies: known ids only, no self, and no edge that closes a cycle (checked against the edges kept so far).
   const edges = new Map(tasks.map((t) => [t.id, []]));
@@ -294,25 +321,47 @@ function validatePlan(raw, { maxAgents = DEFAULTS.maxAgents, task = '', readOnly
 }
 
 /** One part with the whole task: what runs when the planner gives nothing usable. */
-function fallbackPlan(task, readOnly) {
-  return { goal: clean(task, 300), check: true, fallback: true, tasks: [{ id: 't1', title: clean(task.split('\n')[0], 60) || 'The whole task', brief: block(task, 4000), scope: readOnly ? [] : ['**'], kind: readOnly ? 'research' : 'edit', deps: [] }] };
+function fallbackPlan(task, readOnly, { can = {}, base = '' } = {}) {
+  return { goal: clean(task, 300), check: true, fallback: true, tasks: [{ id: 't1', title: clean(task.split('\n')[0], 60) || 'The whole task', brief: block(task, 4000), scope: readOnly ? [] : underBase(['**'], base), kind: readOnly ? 'research' : 'edit', uses: readOnly ? [] : SWARM_USES.filter((x) => can[x]), deps: [] }] };
 }
 
 // ---------- prompts ----------
 
+/** What a plan may give a part, for the lead: only what this computer has. */
+function usesText(s) {
+  const has = [
+    s.can.browser && '"browser" (Exyle\'s own browser, with the sites the person signed in to there: open pages, click, type, fill in and send forms, upload)',
+    s.can.apps && '"apps" (open and use the apps on this computer with the mouse and keyboard)',
+    s.can.pictures && '"pictures" (make pictures and short videos)',
+  ].filter(Boolean);
+  return has.length ? `- "uses": what the part needs besides its files, commands, web search and reading web pages: ${has.join(', ')}. [] when it needs none of these.
+${s.can.browser || s.can.apps ? '- One part at a time holds the browser, and one the apps. So give each site or errand that needs them to one part, and put what does not need them (texts, pictures, files, looking things up) in parts that run meanwhile.\n' : ''}` : '';
+}
+
+/** What makes a plan one that gets the task done, for a swarm that may act. */
+const DO_IT = `- The person wants the task done, not described. When they ask for something to happen or exist (make, fix, set up, send, post, fill in, order, move, collect), plan parts that do it and leave the result in place. A part that only writes a plan, a strategy or advice is right only when that is what they asked for.
+- When something must be found out first, let the part that does the work find it out, or make it one short part the others depend on.
+- Signing in, making an account, solving a CAPTCHA, giving a code and paying are the person's to do: plan the work around them, never as a part.
+`;
+
+const placeText = (s) => (baseOf(s)
+  ? `There is no project folder: the task was given in a chat. Files the parts make go under "${baseOf(s)}/" (start every scope with it).`
+  : 'Look at the folder as much as you need (read, grep, glob, list). Change nothing.');
+
 function planSystem(s) {
+  const read = s.approval === 'read';
   return `You are the planner of a swarm: several agents that work on one task at the same time, in the same folder, each on its own part.
-Look at the folder as much as you need (read, grep, glob, list). Change nothing.
+${placeText(s)}
 Then split the task into parts that can run at the same time:
 - 1 to ${s.limits.maxAgents} parts. Use fewer for a small task: one part is fine.
-- Each part has "id" (short, like "a1"), "title" (under 60 characters), "brief" (exactly what to do, specific enough for someone new to the code), "scope" (the files or folders the part may change, relative to the folder; [] for a part that changes nothing), "deps" (ids of the parts that must finish first) and "kind" ("research", "edit" or "test").
-- Parts that run at the same time must not share files. If two parts must change the same file, make one depend on the other.
+${read ? '' : DO_IT}- Each part has "id" (short, like "a1"), "title" (under 60 characters, what it does), "brief" (exactly what to do and what must be there at the end, specific enough for someone new to it), "scope" (the files or folders the part may change, relative to the folder; [] for a part that changes no files), "deps" (ids of the parts that must finish first) and "kind" ("act" for doing something on a website, in an app or with a command, "edit", "test", or "research" for finding something out).
+${read ? '' : usesText(s)}- Parts that run at the same time must not share files. If two parts must change the same file, make one depend on the other.
 - A new file belongs in the scope of the part that makes it (a folder in a scope covers the files in it).
 - Leave tests and builds for the end: a last part that depends on the others, or the final check.
 - "check": true when the parts change files that must work together.
 ${s.approval === 'read' ? '- This swarm only reads: every part has "scope": [] and "kind": "research".\n' : ''}Answer with only the JSON, in one \`\`\`json block, nothing else:
 \`\`\`json
-{"goal":"...","tasks":[{"id":"a1","title":"...","brief":"...","scope":["src/a.ts"],"deps":[],"kind":"edit"}],"check":true}
+{"goal":"...","tasks":[{"id":"a1","title":"...","brief":"...","scope":["${baseOf(s) || 'src'}/a.ts"],"deps":[],"kind":"edit"${read ? '' : ',"uses":[]'}}],"check":true}
 \`\`\``;
 }
 
@@ -323,31 +372,53 @@ function scopeText(scope) {
 
 /** What is left, from a report's "Left:" part, or '' when it says nothing is. */
 function leftOf(report) {
-  const m = /(?:^|\n|[.;]\s+)[\s#*_>-]*left(?: undone| to do| over)?[\s*_]*(?::|\n)[\s*_]*([\s\S]*?)(?=\n[\s#*_>-]*(?:changed|checked|fixed)[\s*_]*:|$)/i.exec(String(report || ''));
+  const m = /(?:^|\n|[.;]\s+)[\s#*_>-]*left(?: undone| to do| over)?[\s*_]*(?::|\n)[\s*_]*([\s\S]*?)(?=\n[\s#*_>-]*(?:changed|checked|fixed|did|needs you)[\s*_]*(?::|\n)|$)/i.exec(String(report || ''));
   if (!m) return '';
   const t = clean(m[1].replace(/^[\s*_>-]+/, ''), 600);
   return !t || /^(none|nothing|n\/a|not applicable|no (open|further|remaining|known|other|outstanding|more|issues?|work|items?))\b|^(no|-+)\W*$/i.test(t) ? '' : t;
 }
 
+/** Whether a swarm that may act was planned as nothing but looking things up, and that is all its parts did. */
+function onlyTalked(s) {
+  if (s.approval === 'read' || s.round) return false;
+  return [...s.agents.values()].every((a) => a.role !== 'worker' || (a.kind === 'research' && a.status === 'done' && !a.files.size && !a.calls.edit && !a.calls.act));
+}
+
 /** The lead's second look: what the parts reported, and what may be added. */
 function followSystem(s, room) {
   return `You planned a swarm: several agents that work on one task in the same folder, each on its own part. They have finished. Decide whether anything the task needs is still missing.
-Add parts only for that: a part that failed or was skipped, something a report says is left and the task needs, or something the person asked for since. Do not redo finished work, and add nothing that is only nice to have. Most swarms need nothing more.
-- 0 to ${room} parts, in the same form as your plan: "id", "title", "brief" (say what went wrong before and how to avoid it), "scope", "deps" (only ids of the parts you add now), "kind".
-- "replaces": the ids of failed or skipped parts these new parts take over.
+Add parts only for that: a part that failed or was skipped, something a report says is left and the task needs, something that was only planned or described though the person asked for it to be done, or something the person asked for since. Do not redo finished work, and add nothing that is only nice to have. Most swarms need nothing more.
+- What a report lists under "Needs you" waits for the person: add no part for it.
+- 0 to ${room} parts, in the same form as your plan: "id", "title", "brief" (say what went wrong before and how to avoid it), "scope", "deps" (only ids of the parts you add now), "kind"${s.approval === 'read' ? '' : ', "uses"'}.
+${s.approval === 'read' ? '' : usesText(s)}- "replaces": the ids of failed or skipped parts these new parts take over.
 - Look at the folder first if you need to. Change nothing.
 ${s.approval === 'read' ? '- This swarm only reads: every part has "scope": [] and "kind": "research".\n' : ''}Answer with only the JSON, in one \`\`\`json block. When nothing is missing: {"tasks":[]}
 \`\`\`json
-{"tasks":[{"id":"f1","title":"...","brief":"...","scope":["src/a.ts"],"deps":[],"kind":"edit"}],"replaces":["a2"]}
+{"tasks":[{"id":"f1","title":"...","brief":"...","scope":["${baseOf(s) || 'src'}/a.ts"],"deps":[],"kind":"edit"${s.approval === 'read' ? '' : ',"uses":[]'}}],"replaces":["a2"]}
 \`\`\``;
 }
 
 function followText(s) {
   const workers = [...s.agents.values()].filter((a) => a.role === 'worker');
-  return `The task:\n${block(s.task, 4000)}\n\nWhat each part reported:\n${workers.map((a) => `[${a.id}] ${partLine(a)}`).join('\n\n')}${s.notes.length ? `\n\nWhat the person said meanwhile:\n${s.notes.map((n) => `- ${n.text}`).join('\n')}` : ''}\n\nWhat, if anything, is still missing?`;
+  return `The task:\n${block(s.task, 4000)}\n\nWhat each part reported:\n${workers.map((a) => `[${a.id}] ${partLine(a)}`).join('\n\n')}${s.notes.length ? `\n\nWhat the person said meanwhile:\n${s.notes.map((n) => `- ${n.text}`).join('\n')}` : ''}\n\n${onlyTalked(s) ? 'So far no part changed, made or did anything: they only looked things up and wrote reports. If the person asked only to find something out or to get advice, nothing is missing. If they asked for something to be done, add the parts that do it now.' : 'What, if anything, is still missing?'}`;
 }
 
+/** What a part was given beyond files and commands, and how to use it. */
+function givenText(a) {
+  const out = [];
+  if (a.uses.includes('browser')) out.push('- You have the browser (the web_browser_ tools), and no other agent uses it now. Start with a new tab (web_browser_tabs) and work there. Look at the page (web_browser_snapshot) before you act and again after, so you know each step worked. Leave a tab open only when it waits for the person.');
+  if (a.uses.includes('apps')) out.push('- You have the apps on this computer (the computer_ tools), and no other agent uses them now. Look (computer_snapshot) before and after each step.');
+  if (a.uses.includes('pictures')) out.push('- You can make pictures and short videos (media_create_image, media_make_video). They cost the person allowance: make the ones your part needs, not variants. Name them in your report.');
+  return out.length ? `${out.join('\n')}\n` : '';
+}
+
+/** How a part acts for the person where others see it. */
+const FOR_THE_PERSON = `- Where others see it (a website, a message, a form), you act for the person: use accounts they are signed in to, say only what is true, and send, post or submit only what the task asks for, once.
+- Leave these to the person: signing in, making an account, a CAPTCHA, a code, paying, and anything a site does not allow an agent to do. Do not try to get around them. Get everything up to that step ready, put the step under "Needs you" with the address, and go on with the rest.
+`;
+
 function workerSystem(s, a) {
+  const read = s.approval === 'read';
   const others = [...s.agents.values()].filter((o) => o.role === 'worker' && o.id !== a.id && !o.replaced);
   const before = a.deps.map((d) => s.agents.get(d)).filter((d) => d && d.report);
   // The rest of what is finished, in a line or two each: a later part knows what earlier ones found and changed.
@@ -361,11 +432,13 @@ ${others.length ? `The other parts (their files are not yours to change):\n${oth
 - Change only your files. Do not undo, redo or reformat another agent's work.
 - If you need a change outside your files, do not make it: say so in your report.
 - Do not ask the person questions; decide sensibly and say what you assumed.
-- Stay on your part and finish it.
+${read ? '- This swarm only reads: find out what your part asks and report it. Change nothing.\n' : `- Do your part with your tools; do not write about how it could be done. It is finished when the result exists: the file is written, the page shows it, the command ran.
+- Say something is done only when you did it and saw that it worked. Say plainly what did not work.
+${givenText(a)}${FOR_THE_PERSON}`}- Stay on your part and finish it.
 End with a short report in plain text:
-Changed: what you changed, by file (or "nothing").
+${read ? 'Found: what you found, with sources.' : 'Did: what now exists or has happened, with links and file names (or "nothing").'}
 Checked: what you checked and how.
-Left: anything left undone or needed from another part.`;
+${read ? '' : 'Needs you: only what the person must do themselves, with the address (leave this line out when there is nothing).\n'}Left: anything left undone or needed from another part.`;
 }
 
 const CHECK_SYSTEM = `You check the work of a swarm: several agents just changed this folder at the same time, each on its own part.
@@ -374,7 +447,7 @@ Do not redo or undo an agent's work, and do not start new work.
 End with a short report: Checked: what you checked. Fixed: what you fixed. Left: what is still wrong.`;
 
 const SUMMARY_SYSTEM = `A swarm of agents just worked on the person's last request in this conversation. Their reports are in the last message, which the person does not see.
-Answer the person now: what was done and by which part, what was checked, and what is left or failed. Short and plain: a few lines or a short list. Do not call tools.`;
+Answer the person now. Start with what was really done, with its links and file names, then what was checked and what is left or failed. If a report has "Needs you" steps, end with them as a short list with the addresses. Never present a plan, a draft or advice as something done: when nothing was carried out, say so first and say why. Short and plain: a few lines or a short list. Do not call tools.`;
 
 function partLine(a) {
   const st = a.replaced ? 'did not finish; a later part took it over' : { done: 'done', failed: 'failed', stopped: 'stopped', skipped: 'skipped', queued: 'not started', running: 'stopped', waiting: 'stopped' }[a.status] || a.status;
@@ -401,7 +474,8 @@ function summaryText(s, note) {
   const all = nodes.filter((a) => a.role === 'worker').length;
   return `<swarm-reports>
 Task: ${block(s.task, 2000)}
-Result: ${done} of ${all} parts done.${note ? ` ${note}` : ''}
+Result: ${done} of ${all} parts done.${note ? ` ${note}` : ''}${baseOf(s) && nodes.some((a) => a.files.size) ? `
+The files are in ${path.join(s.dir, baseOf(s))}` : ''}
 
 ${nodes.map(partLine).join('\n\n')}${s.notes.length ? `\n\nWhat the person told the agents meanwhile:\n${s.notes.map((n) => `- ${n.text}`).join('\n')}` : ''}
 </swarm-reports>
@@ -432,12 +506,26 @@ function transient(err) {
 const is429 = (err) => Boolean(err) && (Number((err.data || {}).statusCode) === 429 || /\b429\b|too many|rate.?limit|at the same time/i.test(String((err.data || {}).message || err.message || '')));
 const errText = (err) => clean((err && ((err.data && err.data.message) || err.message || err.name)) || 'The agent stopped on an error.', 400);
 
-const TOOL_WORDS = { read: 'Read', edit: 'Edited', write: 'Wrote', apply_patch: 'Changed', patch: 'Changed', bash: 'Ran', grep: 'Searched for', glob: 'Looked for', list: 'Listed', webfetch: 'Fetched', search_web: 'Searched the web for', todowrite: 'Updated its plan', skill: 'Used a skill' };
+const TOOL_WORDS = { read: 'Read', edit: 'Edited', write: 'Wrote', apply_patch: 'Changed', patch: 'Changed', bash: 'Ran', grep: 'Searched for', glob: 'Looked for', list: 'Listed', webfetch: 'Fetched', search_web: 'Searched the web for', todowrite: 'Updated its plan', skill: 'Used a skill',
+  web_browser_navigate: 'Opened', web_browser_click: 'Clicked', web_browser_type: 'Typed in', web_browser_fill_form: 'Filled in a form', web_browser_select_option: 'Picked in',
+  web_browser_press_key: 'Pressed', web_browser_file_upload: 'Uploaded a file', web_browser_snapshot: 'Looked at the page', web_browser_find: 'Looked for something on the page',
+  web_browser_take_screenshot: 'Took a picture of the page', web_browser_tabs: 'Changed tabs', web_browser_wait_for: 'Waited for the page', web_browser_navigate_back: 'Went back a page',
+  computer_snapshot: 'Looked at an app', computer_list_windows: 'Looked at the open windows', computer_click: 'Clicked in an app', computer_type_text: 'Typed in an app',
+  computer_press_key: 'Pressed', computer_scroll: 'Scrolled in an app', computer_launch: 'Opened', media_create_image: 'Made a picture:', media_make_video: 'Made a video:',
+  sbt_fetch_url: 'Fetched', sbt_fetch_urls: 'Fetched several pages', sbt_fetch_or_scrape: 'Read', sbt_web_search: 'Searched the web for', sbt_deep_research: 'Researched' };
+/** What a step that acts asks for in "Ask first", in words. */
+const TOOL_ASKS = {
+  web_browser_navigate: 'Open a page in the browser', web_browser_click: 'Click in the browser', web_browser_type: 'Type in the browser', web_browser_fill_form: 'Fill in a form in the browser',
+  web_browser_select_option: 'Pick an option in the browser', web_browser_press_key: 'Press a key in the browser', web_browser_file_upload: 'Upload a file in the browser', web_browser_drag: 'Drag in the browser',
+  web_browser_drop: 'Drop a file in the browser', web_browser_handle_dialog: 'Answer a message box in the browser', web_browser_evaluate: 'Run a script on the page in the browser',
+  computer_click: 'Click in an app', computer_type_text: 'Type in an app', computer_press_key: 'Press a key in an app', computer_scroll: 'Scroll in an app', computer_launch: 'Open an app',
+};
 
 /** What a tool part is doing, in a few words: { name, target }. */
 function toolView(part, dir, platform) {
   const input = (part.state && part.state.input) || {};
-  let target = input.filePath || input.path || input.command || input.pattern || input.url || input.query || input.description || '';
+  // What was typed is left out (it can be private): the field's name says enough.
+  let target = input.filePath || input.path || input.command || input.pattern || input.url || input.query || input.description || input.element || input.prompt || input.key || input.keys || '';
   if (typeof target !== 'string') target = '';
   const at = (input.filePath || input.path) && relIn(dir, String(input.filePath || input.path), platform);
   if (at) target = at.rel;
@@ -445,8 +533,10 @@ function toolView(part, dir, platform) {
 }
 
 const CALL_KIND = { read: 'read', list: 'read', edit: 'edit', write: 'edit', apply_patch: 'edit', patch: 'edit', bash: 'run', grep: 'search', glob: 'search', webfetch: 'web', search_web: 'web' };
-const callKind = (name) => CALL_KIND[name] || 'other';
-const noCalls = () => ({ read: 0, edit: 0, run: 0, search: 0, web: 0, other: 0, failed: 0 });
+// The steps that do something outside the files: on a page, in an app, a picture or video made, a connector's call.
+const ACTS = /^(web_browser_(navigate|click|type|fill_form|select_option|drag|drop|file_upload|press_key|handle_dialog|evaluate)|computer_(click|type_text|press_key|scroll|launch)|media_(create_image|make_video)|x_.+)$/;
+const callKind = (name) => CALL_KIND[name] || (ACTS.test(name) ? 'act' : /^sbt_.*search/.test(name) ? 'search' : /^(web_browser_|sbt_)/.test(name) ? 'web' : 'other');
+const noCalls = () => ({ read: 0, edit: 0, run: 0, search: 0, web: 0, act: 0, other: 0, failed: 0 });
 
 /** The end of what an agent is writing, in one line that starts at a sentence or a word. '' for code and JSON. */
 function lastWords(text, max = 180) {
@@ -526,13 +616,16 @@ function partDetail(part) {
   };
 }
 
-function permView(req) {
+/** Steps on a page or in an app: "Allow commands" does not cover them. */
+const handsOn = (permission) => /^(web_|computer_)/.test(String(permission || ''));
+
+function permView(req, tool = null) {
   const md = req.metadata || {};
   const patterns = (Array.isArray(req.patterns) ? req.patterns : []).map((p) => clean(p, 200)).slice(0, 10);
   const command = typeof md.command === 'string' ? clean(md.command, 400) : req.permission === 'bash' ? patterns.join(' ') : '';
   const url = typeof md.url === 'string' ? clean(md.url, 400) : req.permission === 'webfetch' ? patterns[0] || '' : '';
   const title = req.permission === 'bash' ? `Run: ${command}` : req.permission === 'webfetch' ? `Open a web page: ${url}` : req.permission === 'read' ? `Read ${patterns.join(', ')}`
-    : req.permission === 'external_directory' ? `Work outside the folder: ${patterns.join(', ')}` : req.permission === 'doom_loop' ? 'Keep trying after the same step failed several times' : `Use ${req.permission}`;
+    : req.permission === 'external_directory' ? `Work outside the folder: ${patterns.join(', ')}` : req.permission === 'doom_loop' ? 'Keep trying after the same step failed several times' : TOOL_ASKS[req.permission] ? `${TOOL_ASKS[req.permission]}${tool && tool.name === req.permission && tool.target ? `: ${tool.target}` : ''}` : `Use ${req.permission}`;
   return { id: req.id, permission: String(req.permission || ''), title: clean(title, 300), patterns, command, url };
 }
 
@@ -551,7 +644,7 @@ class SwarmController extends EventEmitter {
    *   retryMs?: number, reconcileMs?: number, reconcileRounds?: number, updateMs?: number, watchMs?: number, refuseHoldMs?: number,
    * }} o
    */
-  constructor({ engine, events, clock = realClock, checkpoint = async () => false, gate = null, tier = () => 'unknown', dataDir = '', platform = process.platform, retryMs = 5000, reconcileMs = 500, reconcileRounds = 20, updateMs = 100, watchMs = 4000, refuseHoldMs = 200, stallMs = STALL_MS, stallGraceMs = STALL_GRACE_MS }) {
+  constructor({ engine, events, clock = realClock, checkpoint = async () => false, gate = null, tier = () => 'unknown', can = () => ({}), dataDir = '', platform = process.platform, retryMs = 5000, reconcileMs = 500, reconcileRounds = 20, updateMs = 100, watchMs = 4000, refuseHoldMs = 200, stallMs = STALL_MS, stallGraceMs = STALL_GRACE_MS }) {
     super();
     this.refuseHoldMs = refuseHoldMs;
     this.stallMs = stallMs;
@@ -562,6 +655,7 @@ class SwarmController extends EventEmitter {
     this.checkpoint = checkpoint;
     this.gate = gate;
     this.tier = tier;
+    this.can = can; // what this computer has for a part: { browser, apps, pictures }
     this.dataDir = dataDir;
     this.platform = platform;
     this.retryMs = retryMs;
@@ -599,14 +693,15 @@ class SwarmController extends EventEmitter {
     if (tier === 'free') throw new Error('Swarm needs a paid plan.');
     // Again after the wait: two starts at the same moment (a double click) make one swarm, not two in one task.
     busyHere();
-    const readOnly = approvalOf(o.approval) === 'read' || o.where === 'chat' || o.agent === 'plan' || o.agent === 'chat';
+    // A swarm in a chat acts like one in a folder; Read only, Plan mode, and Chat mode picked in a folder only read.
+    const readOnly = approvalOf(o.approval) === 'read' || o.agent === 'plan' || (o.agent === 'chat' && o.where !== 'chat');
     const limits = clampLimits(o.limits);
     const now = this.clock.now();
     const s = {
       id: sid(), sessionId, dir: String(o.dir), where: o.where === 'chat' ? 'chat' : 'project', task: text, goal: '',
       phase: 'planning', reason: null, error: '', approval: readOnly ? 'read' : approvalOf(o.approval), allowCommands: false,
       startedAt: now, endedAt: null, limits, atOnceNow: limits.atOnce, slowAt: 0, saySent: 0, sayTimer: null, round: 0, followDone: false, notes: [],
-      model: { providerID: 'exyle', modelID }, chatAgent: ['build', 'plan', 'chat'].includes(o.agent) ? o.agent : 'build',
+      can: { ...this.can() }, model: { providerID: 'exyle', modelID }, chatAgent: ['build', 'plan', 'chat'].includes(o.agent) ? o.agent : 'build',
       agents: new Map(), plan: null, planRetried: false, checkpoint: false, capStopped: false, stuck: [],
       locks: new Map(), editors: new Map(), conflicts: new Map(), pending: new Map(), timer: null, wake: null, watch: null, lastEmit: 0, tier,
       tokens: { input: 0, output: 0, reasoning: 0, cacheWrite: 0, total: 0 },
@@ -880,6 +975,7 @@ class SwarmController extends EventEmitter {
     s.allowCommands = Boolean(on);
     if (s.allowCommands) {
       for (const [pid, p] of [...s.pending]) {
+        if (handsOn(p.view.permission)) continue; // a yes to commands is no yes to clicks and typing
         s.pending.delete(pid);
         const a = s.agents.get(p.agentId);
         this.activity(a, `Allowed: ${p.view.title}`);
@@ -960,14 +1056,14 @@ class SwarmController extends EventEmitter {
       phase: 'running', reason: null, error: '', approval: approvalOf(snap.approval), allowCommands: Boolean(snap.allowCommands),
       startedAt: snap.startedAt || now, endedAt: null, limits, atOnceNow: limits.atOnce, slowAt: 0, saySent: 0, sayTimer: null, round: Number(snap.round) || 0, followDone: false,
       notes: (Array.isArray(snap.notes) ? snap.notes : []).map((n) => ({ at: n.at, text: clean(n.text, MAX_TOLD) })),
-      model: { providerID: 'exyle', modelID: String(modelID || 'exyle') }, chatAgent: snap.chatAgent || 'build',
+      can: { ...this.can() }, model: { providerID: 'exyle', modelID: String(modelID || 'exyle') }, chatAgent: snap.chatAgent || 'build',
       agents: new Map(), plan: { resumed: true }, planRetried: true, checkpoint: Boolean(snap.checkpoint), capStopped: false, stuck: [],
       locks: new Map(), editors: new Map(), conflicts: new Map(), pending: new Map(), timer: null, wake: null, watch: null, lastEmit: 0, tier,
       tokens: { input: 0, output: 0, reasoning: 0, cacheWrite: 0, total: 0 }, resumes: (snap.resumes || 0) + 1,
     };
     const left = snap.agents.filter((x) => x.role === 'worker' && x.status !== 'done' && !x.replaced).length;
     for (const x of snap.agents) {
-      const a = this.node({ id: x.id, role: x.role, title: x.title, brief: x.brief, kind: x.kind, scope: x.scope || [], deps: x.deps || [], sessionId: x.sessionId || null });
+      const a = this.node({ id: x.id, role: x.role, title: x.title, brief: x.brief, kind: x.kind, uses: x.uses || [], scope: x.scope || [], deps: x.deps || [], sessionId: x.sessionId || null });
       a.startedAt = x.startedAt || null;
       a.round = Number(x.round) || 0;
       a.replaced = Number(x.replaced) || 0;
@@ -995,7 +1091,7 @@ class SwarmController extends EventEmitter {
         a.report = '';
         if (x.role === 'worker' && a.sessionId) {
           const err = x.status === 'failed' && x.error ? ` Your last try ended on an error: ${clean(x.error, 300)}.` : '';
-          a.resumeNote = `The swarm stopped while you worked (${why}) and goes on now.${err} ${GO_ON} End with your report: Changed (by file), Checked (how), Left.`;
+          a.resumeNote = `The swarm stopped while you worked (${why}) and goes on now.${err} ${GO_ON} End with your report: ${REPORT}.`;
         }
       }
       const list = msgsOf.get(a.id);
@@ -1358,12 +1454,12 @@ class SwarmController extends EventEmitter {
     if (perm === 'edit') return this.brokerEdit(s, a, req);
     if (perm === 'external_directory') return this.refuse(s, a, req, 'Work only inside the project folder.');
     // "Don't ask": commands follow the task's own rules, which allow them.
-    if (s.approval === 'auto' || s.allowCommands) {
+    if (s.approval === 'auto' || (s.allowCommands && !handsOn(perm))) {
       this.activity(a, `Allowed: ${permView(req).title}`);
       return this.reply(req.sessionID, req.id, { reply: 'once' });
     }
     // "Ask first" (and anything a read-only swarm still asks): the person answers, in the viewer.
-    const view = permView(req);
+    const view = permView(req, a.tool);
     s.pending.set(req.id, { agentId: a.id, sessionId: req.sessionID, view });
     a.status = 'waiting';
     a.permission = view;
@@ -1510,7 +1606,7 @@ class SwarmController extends EventEmitter {
 
   node(o) {
     return {
-      id: o.id, role: o.role, title: o.title, brief: o.brief || '', kind: o.kind || '', scope: o.scope || [], scopeKeys: (o.scope || []).map((x) => keyOf(x, this.platform)),
+      id: o.id, role: o.role, title: o.title, brief: o.brief || '', kind: o.kind || '', uses: SWARM_USES.filter((x) => (o.uses || []).includes(x)), waitsOn: '', scope: o.scope || [], scopeKeys: (o.scope || []).map((x) => keyOf(x, this.platform)),
       deps: o.deps || [], sessionId: o.sessionId || null, status: 'queued', startedAt: null, endedAt: null, tool: null,
       report: '', error: '', retries: 0, notBefore: 0, nudged: false, refused: false, awaiting: false, busySeen: false,
       turn: 0, lastError: null, files: new Set(), outside: new Set(), permission: null, activity: [], msgs: new Map(),
@@ -1555,11 +1651,11 @@ class SwarmController extends EventEmitter {
   /**
    * Session rules: every edit asks (so it reaches the broker). The planner and a swarm that only reads can neither
    * edit nor run commands (a command can change files too): session rules beat the app's mode, so this holds in
-   * "Don't ask" as well, and in a chat, whose own agent has no commands at all.
+   * "Don't ask" as well. A part also gets here what its plan names: the browser, the apps, pictures (swarmGrants).
    */
   rulesFor(s, a) {
     if (a.role === 'lead' || s.approval === 'read') return [{ permission: 'edit', pattern: '*', action: 'deny' }, { permission: 'bash', pattern: '*', action: 'deny' }];
-    return [{ permission: 'edit', pattern: '*', action: 'ask' }];
+    return [{ permission: 'edit', pattern: '*', action: 'ask' }, ...swarmGrants(a.role === 'worker' ? a.uses : [], s.approval === 'auto' ? 'allow' : 'ask')];
   }
 
   async prompt(s, a, { agent, system, text, synthetic = false }) {
@@ -1678,7 +1774,7 @@ class SwarmController extends EventEmitter {
       a.endedAt = this.clock.now();
       return this.fail(s, `The planner stopped: ${a.error}`);
     }
-    let plan = validatePlan(parsePlan(r.text), { maxAgents: s.limits.maxAgents, task: s.task, readOnly: s.approval === 'read', platform: this.platform });
+    let plan = validatePlan(parsePlan(r.text), { maxAgents: s.limits.maxAgents, task: s.task, readOnly: s.approval === 'read', platform: this.platform, can: s.can, base: baseOf(s) });
     if (!plan && !s.planRetried && !r.error) {
       s.planRetried = true;
       this.activity(a, 'Asked again for the plan as JSON');
@@ -1687,7 +1783,7 @@ class SwarmController extends EventEmitter {
     if (!plan && s.prior) return this.keepPlan(s, 'no usable plan came back');
     s.prior = null;
     if (!plan) {
-      plan = fallbackPlan(s.task, s.approval === 'read');
+      plan = fallbackPlan(s.task, s.approval === 'read', { can: s.can, base: baseOf(s) });
       this.activity(a, 'No usable plan: one agent takes the whole task');
     }
     a.status = 'done';
@@ -1747,6 +1843,8 @@ class SwarmController extends EventEmitter {
     if (s.tokens.total >= s.limits.tokenCap * FOLLOW_CAP) return false;
     const workers = [...s.agents.values()].filter((a) => a.role === 'worker');
     if (!workers.some((a) => a.status === 'done')) return false; // nothing worked: more parts would not either
+    // A swarm that may act and only looked things up: the lead checks whether the person asked for more than that.
+    if (onlyTalked(s)) return true;
     const news = workers.filter((a) => a.round === s.round && !a.replaced);
     const stopped = (a) => a.status === 'stopped' || a.deps.some((d) => s.agents.has(d) && s.agents.get(d).role === 'worker' && stopped(s.agents.get(d)));
     return news.some((a) => a.status === 'failed' || (a.status === 'skipped' && !stopped(a)) || (a.status === 'done' && leftOf(a.report)))
@@ -1776,7 +1874,7 @@ class SwarmController extends EventEmitter {
       raw.tasks = raw.tasks.filter((t) => { const x = same(t); return !x || x.status !== 'done'; });
       raw.replaces = [...(Array.isArray(raw.replaces) ? raw.replaces : []), ...raw.tasks.map(same).filter(Boolean).map((x) => x.id)];
     }
-    const plan = raw && validatePlan(raw, { maxAgents: this.roomFor(s), task: s.task, readOnly: s.approval === 'read', platform: this.platform, taken: [...s.agents.keys()], prefix: 'f' });
+    const plan = raw && validatePlan(raw, { maxAgents: this.roomFor(s), task: s.task, readOnly: s.approval === 'read', platform: this.platform, taken: [...s.agents.keys()], prefix: 'f', can: s.can, base: baseOf(s) });
     if (!plan && s.prior) return this.keepPlan(s, r.error ? errText(r.error) : 'no usable plan came back');
     s.prior = null;
     a.status = 'done';
@@ -1812,6 +1910,9 @@ class SwarmController extends EventEmitter {
     this.skipDependents(s);
     const workers = [...s.agents.values()].filter((a) => a.role === 'worker');
     let running = workers.filter((a) => BUSY.has(a.status)).length;
+    // Who holds the browser and the apps now. A part waits for its turn; the ones behind it that need neither go first.
+    const held = new Set(workers.filter((a) => BUSY.has(a.status)).flatMap((a) => a.uses.filter((x) => ALONE.has(x))));
+    for (const a of workers) a.waitsOn = '';
     const now = this.clock.now();
     let wake = 0;
     const order = workers.filter((a) => a.status === 'queued').map((a, i) => ({ a, i, w: this.weight(s, a) })).sort((x, y) => y.w - x.w || x.i - y.i);
@@ -1823,9 +1924,12 @@ class SwarmController extends EventEmitter {
         wake = wake ? Math.min(wake, a.notBefore) : a.notBefore;
         continue;
       }
+      if (a.uses.some((x) => held.has(x))) continue;
+      for (const x of a.uses) if (ALONE.has(x)) held.add(x);
       running += 1;
       this.startWorker(s, a);
     }
+    for (const a of workers) if (a.status === 'queued' && this.depsDone(s, a)) a.waitsOn = a.uses.find((x) => held.has(x)) || '';
     if (wake && !s.wake) {
       s.wake = this.clock.setTimeout(() => {
         s.wake = null;
@@ -2237,7 +2341,7 @@ class SwarmController extends EventEmitter {
   snapshot(s) {
     if (!s.tokens) this.recount(s);
     const agents = [...s.agents.values()].map((a) => ({
-      id: a.id, role: a.role, title: a.title, brief: a.brief, kind: a.kind, scope: [...a.scope], deps: [...a.deps],
+      id: a.id, role: a.role, title: a.title, brief: a.brief, kind: a.kind, uses: [...a.uses], waitsOn: a.status === 'queued' && ACTIVE.has(s.phase) ? a.waitsOn : '', scope: [...a.scope], deps: [...a.deps],
       sessionId: a.sessionId, status: a.status, startedAt: a.startedAt, endedAt: a.endedAt, tokens: a.tokens || 0,
       tool: a.tool ? { ...a.tool } : null, steps: a.steps || 0, report: a.report, error: a.error, retries: a.retries,
       files: [...a.files], outside: [...a.outside], permission: a.permission ? { ...a.permission } : null,

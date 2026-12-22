@@ -46,7 +46,10 @@
   const ENDED = new Set(['done', 'stopped', 'failed']);
   const ENDED_AGENT = new Set(['done', 'stopped', 'failed', 'skipped']);
   const TODO = ['pending', 'in_progress', 'completed', 'cancelled'];
-  const CALLS = ['read', 'edit', 'run', 'search', 'web', 'other', 'failed'];
+  // What a part was given beyond files, commands and the web (engine-config.js swarmGrants).
+  const USES = { browser: 'Browser', apps: 'Apps on this computer', pictures: 'Pictures and video' };
+  const TURN = { browser: 'Waits for the browser', apps: 'Waits for the mouse and keyboard' };
+  const CALLS = ['read', 'edit', 'run', 'search', 'web', 'act', 'other', 'failed'];
   const pairs = (v) => (Array.isArray(v) ? v : []).filter((x) => Array.isArray(x) && x.length > 1).slice(-200);
   const LIVE_STATES = ['model', 'tool', 'retry', 'restart'];
   // A working agent with no sign of life this long is said to be quiet (amber), well before the engine restarts it.
@@ -121,6 +124,8 @@
       title: str(a.title, 300).trim(),
       brief: str(a.brief || a.prompt, 8000).trim(),
       kind: str(a.kind, 40),
+      uses: strs(a.uses).filter((x) => USES[x]),
+      waitsOn: TURN[a.waitsOn] ? a.waitsOn : '',
       scope: strs(a.scope),
       deps: strs(a.deps, 64),
       sessionId: str(a.sessionId || a.sessionID, 300),
@@ -334,7 +339,9 @@
     write: 'Writing', edit: 'Editing', multiedit: 'Editing', apply_patch: 'Editing', patch: 'Editing',
     read: 'Reading', bash: 'Running', glob: 'Finding', grep: 'Searching', list: 'Listing', webfetch: 'Fetching',
     websearch: 'Searching', search_web: 'Searching', todowrite: 'Planning', task: 'Helper', reasoning: 'Thinking',
-    skill: 'Using a skill',
+    skill: 'Using a skill', web_browser_navigate: 'Opening', web_browser_click: 'Clicking', web_browser_type: 'Typing in', web_browser_fill_form: 'Filling in a form',
+    web_browser_snapshot: 'Looking at the page', computer_click: 'Clicking in an app', computer_type_text: 'Typing in an app', computer_snapshot: 'Looking at an app', computer_launch: 'Opening',
+    media_create_image: 'Making a picture:', media_make_video: 'Making a video:', sbt_fetch_or_scrape: 'Reading', sbt_fetch_url: 'Fetching', sbt_deep_research: 'Researching',
   };
   const VERB_DONE = {
     write: 'Wrote', edit: 'Edited', multiedit: 'Edited', apply_patch: 'Edited', patch: 'Edited', read: 'Read',
@@ -508,6 +515,7 @@
     if (a.status === 'stopped') return 'Stopped';
     if (a.status === 'skipped') return 'Skipped';
     if (a.status === 'done') return a.files.length ? `Changed ${a.files.length} file${a.files.length === 1 ? '' : 's'}` : 'Done';
+    if (a.status === 'queued' && a.waitsOn) return TURN[a.waitsOn];
     if (a.status === 'queued') return a.deps.length ? `Waits for ${a.deps.length === 1 ? '1 agent' : `${a.deps.length} agents`}` : 'Queued';
     if (a.tool) {
       // The engine sends the tool only while it runs (no status); a status, when given, says if it still runs.
@@ -526,7 +534,8 @@
     return 'Thinking';
   }
   function scopeLine(a) {
-    if (!a.scope.length) return a.kind === 'research' ? 'Reads only' : 'No files named';
+    if (!a.scope.length && a.uses.length) return `Uses ${a.uses.map((x) => ({ browser: 'the browser', apps: 'your apps', pictures: 'pictures' })[x]).join(' and ')}`;
+    if (!a.scope.length) return a.kind === 'research' ? 'Reads only' : a.kind === 'act' ? 'Uses commands' : 'No files named';
     const first = shortPath(a.scope[0]);
     return a.scope.length > 1 ? `${first} +${a.scope.length - 1}` : first;
   }
@@ -3114,14 +3123,16 @@
       rows.push(['Tokens', fmtFull(n.tokens)]);
       rows.push(['Time', '@time']);
     } else if (review) {
-      if (a.kind) rows.push(['Kind', { research: 'Research', edit: 'Edits files', test: 'Tests' }[a.kind] || a.kind]);
+      if (a.kind) rows.push(['Kind', { research: 'Research', edit: 'Edits files', test: 'Tests', act: 'Does it' }[a.kind] || a.kind]);
+      if (a.uses.length) rows.push(['Uses', a.uses.map((x) => USES[x]).join(', ')]);
       rows.push(['After', a.deps.length ? a.deps.map((x) => { const o = n.byId.get(x); return o && o.index ? `Agent ${o.index}` : x; }).join(', ') : 'Starts first']);
     } else {
       rows.push(['Time', '@time']);
       rows.push(['Tokens', a.tokens ? fmtFull(a.tokens) : '0']);
-      const kinds = [['read', 'read', 'reads'], ['search', 'search', 'searches'], ['edit', 'edit', 'edits'], ['run', 'command', 'commands'], ['web', 'web page', 'web pages'], ['failed', 'failed', 'failed']]
+      const kinds = [['read', 'read', 'reads'], ['search', 'search', 'searches'], ['edit', 'edit', 'edits'], ['run', 'command', 'commands'], ['web', 'web page', 'web pages'], ['act', 'action', 'actions'], ['failed', 'failed', 'failed']]
         .filter(([x]) => a.calls[x]).map(([x, one, many]) => `${a.calls[x]} ${a.calls[x] === 1 ? one : many}`);
       if (kinds.length || a.steps) rows.push(['Steps', kinds.length ? kinds.join(', ') : String(a.steps)]);
+      if (a.uses.length) rows.push(['Uses', a.uses.map((x) => USES[x]).join(', ')]);
       if (a.context) rows.push(['Last call read', `${fmtTokens(a.context)} tokens`]);
       if (a.deps.length) rows.push(['After', a.deps.map((x) => { const o = n.byId.get(x); return o && o.index ? `Agent ${o.index}` : x; }).join(', ')]);
       if (a.round) rows.push(['Added', a.round === 1 ? 'after the reports' : 'after a second look']);
@@ -3154,7 +3165,7 @@
       for (const p of a.scope.slice(0, 40)) d.chips.append(h('span', 'sw-chip', { title: p }, shortPath(p)));
     }
     show(d.scope, a.role === 'worker' && (a.scope.length > 0 || review));
-    if (!a.scope.length && a.role === 'worker' && review) setText(d.chips, a.kind === 'research' ? 'Reads only, changes nothing.' : 'No files named.');
+    if (!a.scope.length && a.role === 'worker' && review) setText(d.chips, a.uses.length ? 'Changes no files.' : a.kind === 'research' ? 'Reads only, changes nothing.' : 'No files named.');
     const outside = a.outside.length ? `Changed outside its scope: ${a.outside.slice(0, 6).map(shortPath).join(', ')}${a.outside.length > 6 ? ` and ${a.outside.length - 6} more` : ''}` : '';
     setText(d.scopeNote, outside);
     show(d.scopeNote, !!outside);

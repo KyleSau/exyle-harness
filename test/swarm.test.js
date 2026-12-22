@@ -202,7 +202,7 @@ function setup(o = {}) {
   const ctl = new SwarmController({
     engine, events: engine, gate, dataDir, platform: process.platform,
     checkpoint: o.checkpoint || (async (dir, sid) => { marks.push({ dir, sid }); return true; }),
-    tier: () => o.tier || 'paid', retryMs: o.retryMs ?? 20, reconcileMs: 5, updateMs: o.updateMs ?? 0, clock: o.clock, watchMs: o.watchMs ?? 25,
+    tier: () => o.tier || 'paid', can: o.can, retryMs: o.retryMs ?? 20, reconcileMs: 5, updateMs: o.updateMs ?? 0, clock: o.clock, watchMs: o.watchMs ?? 25,
     refuseHoldMs: o.refuseHoldMs ?? 15, stallMs: o.stallMs, stallGraceMs: o.stallGraceMs,
   });
   const updates = [];
@@ -1103,8 +1103,8 @@ test('review: a refused edit never sweeps the same step\'s allowed edits (parall
   assert.deepEqual(agent(snap, 'a').outside, ['theirs.js']);
 });
 
-test('review: a read-only swarm runs no commands (chat, Plan mode, Read only): its sessions deny bash as well as edits', async () => {
-  for (const extra of [{ where: 'chat' }, { agent: 'plan' }, { approval: 'read' }]) {
+test('review: a read-only swarm runs no commands (Plan mode, Read only, Chat mode in a folder): its sessions deny bash as well as edits', async () => {
+  for (const extra of [{ agent: 'plan' }, { agent: 'chat' }, { approval: 'read' }, { approval: 'read', where: 'chat', agent: 'chat' }]) {
     const t = setup({ approval: 'auto', script: script({ planText: plan([{ id: 'a', title: 'A', scope: ['a.js'] }]) }) });
     const s = await t.start(extra);
     assert.equal(s.approval, 'read', JSON.stringify(extra));
@@ -2000,7 +2000,7 @@ test('what the viewer is told: last words, to-do list, lines changed, kinds of s
   assert.equal(a.sayKind, 'reasoning');
   assert.deepEqual(a.todo, [{ text: 'Read it', status: 'completed' }, { text: 'Change it', status: 'in_progress' }]);
   assert.deepEqual(a.changes, [{ file: 'a.js', add: 5, del: 1 }, { file: 'n.js', add: 2, del: 0 }]);
-  assert.deepEqual(a.calls, { read: 1, edit: 3, run: 0, search: 0, web: 0, other: 0, failed: 1 });
+  assert.deepEqual(a.calls, { read: 1, edit: 3, run: 0, search: 0, web: 0, act: 0, other: 0, failed: 1 });
   assert.equal(a.context, 21500);
   assert.deepEqual(a.marks.map((m) => m[1]), ['read', 'edit', 'edit', 'edit', 'failed']);
   go();
@@ -2010,4 +2010,130 @@ test('what the viewer is told: last words, to-do list, lines changed, kinds of s
   assert.deepEqual(agent(JSON.parse(fs.readFileSync(path.join(t.dataDir, `${s.id}.json`), 'utf8')).snapshot, 'a').changes, end.changes);
   assert.equal(lastWords('```json\n{"tasks":[1'), '', 'code and JSON are not words');
   assert.deepEqual(linesOf({ tool: 'write', state: { input: { filePath: 'x', content: 'a' }, metadata: { exists: true } } }), [], 'an overwritten file: its lines are not known');
+});
+
+// ---------- doing things: a chat's swarm, the browser, the apps, pictures ----------
+
+const can = () => ({ browser: true, apps: true, pictures: true });
+const sessionOf = (t, node) => t.engine.calls.find((c) => c.method === 'POST' && c.path === '/session' && c.body.metadata && c.body.metadata.node === node);
+const promptOf = (t, node) => t.engine.calls.find((c) => /prompt_async$/.test(c.path) && c.body.system && c.path.includes([...t.engine.sessions.values()].find((x) => (x.info.metadata || {}).node === node).info.id));
+
+test('a swarm in a chat acts: it follows the approval setting, runs commands, and keeps its files in a folder of its own', async () => {
+  const seen = {};
+  const t = setup({ can, approval: 'auto', script: script({
+    planText: plan([{ id: 'a', title: 'A', scope: ['notes.md', '.'], kind: 'edit' }]),
+    worker: async ({ api, sess }) => {
+      const base = sess.info.metadata.swarm.replace('swm_', 'swarm-');
+      seen.base = base;
+      seen.own = await api.ask({ permission: 'edit', metadata: { filepath: path.join(DIR, base, 'notes.md') } });
+      seen.other = await api.ask({ permission: 'edit', metadata: { filepath: path.join(DIR, 'someone-elses.md') } });
+      seen.run = await api.ask({ permission: 'bash', patterns: ['node x.js'], metadata: { command: 'node x.js' } });
+      api.say('Did: wrote notes.md. Checked: read it. Left: none.');
+    },
+    summary: ({ api, text }) => { seen.summary = text; api.say('Done.'); },
+  }) });
+  const s = await t.start({ where: 'chat', agent: 'chat' });
+  assert.equal(s.approval, 'auto');
+  const snap = await finished(t.ctl, s.id);
+  assert.equal(snap.phase, 'done');
+  assert.deepEqual(agent(snap, 'a').scope, [`${seen.base}/notes.md`, seen.base], 'every file goes under the swarm\'s own folder');
+  assert.deepEqual([seen.own.reply, seen.other.reply, seen.run.reply], ['once', 'reject', 'once']);
+  assert.ok(seen.summary.includes(path.join(DIR, seen.base)), 'the answer can say where the files are');
+  assert.match(promptOf(t, 'lead').body.system, /There is no project folder/);
+});
+
+test('one part at a time holds the browser, and one the apps; the parts that need neither go on meanwhile', async () => {
+  const on = { browser: 0, apps: 0 };
+  const most = { browser: 0, apps: 0 };
+  const uses = { a: ['browser'], b: ['browser'], c: ['apps'], d: ['browser', 'apps'], e: [], f: [] };
+  let together = 0;
+  let now = 0;
+  const t = setup({ can, approval: 'auto', script: script({
+    planText: plan(Object.entries(uses).map(([id, u]) => ({ id, title: id.toUpperCase(), kind: 'act', uses: u, scope: [] }))),
+    worker: async ({ api, sess }) => {
+      const mine = uses[sess.info.metadata.node];
+      together = Math.max(together, ++now);
+      for (const u of mine) most[u] = Math.max(most[u], ++on[u]);
+      await api.wait(25);
+      for (const u of mine) on[u] -= 1;
+      now -= 1;
+      api.say('Did: it. Checked: looked. Left: none.');
+    },
+  }) });
+  const s = await t.start({ limits: { atOnce: 5 } });
+  const snap = await finished(t.ctl, s.id);
+  assert.equal(snap.phase, 'done');
+  assert.deepEqual(snap.agents.filter((a) => a.role === 'worker').map((a) => a.status), Array(6).fill('done'), 'nobody waits for ever');
+  assert.deepEqual(most, { browser: 1, apps: 1 });
+  assert.ok(together >= 3, `the others worked meanwhile: ${together}`);
+  const waited = t.updates.flatMap((u) => u.agents).filter((a) => a.id === 'b' && a.waitsOn);
+  assert.ok(waited.length && waited.every((a) => a.waitsOn === 'browser' && a.status === 'queued'), 'the viewer is told what it waits for');
+  assert.equal(agent(snap, 'b').waitsOn, '');
+});
+
+test('a part gets the tools its plan names and this computer has, with the rules for acting for the person', async () => {
+  const tasks = [{ id: 'a', title: 'Post it', kind: 'act' }, { id: 'b', title: 'Pictures', kind: 'edit', uses: ['images', 'nonsense'], scope: ['pics'] }, { id: 'c', title: 'Look', kind: 'research' }];
+  const t = setup({ can, approval: 'auto', script: script({ planText: plan(tasks) }) });
+  const snap = await finished(t.ctl, (await t.start()).id);
+  assert.deepEqual(['a', 'b', 'c'].map((x) => agent(snap, x).uses), [['browser'], ['pictures'], []], 'an act that names nothing gets the browser');
+  const has = (id, perm) => sessionOf(t, id).body.permission.some((r) => r.permission === perm && r.action === 'allow');
+  assert.ok(has('a', 'web_browser_click') && !has('a', 'media_create_image') && !has('a', 'computer_click'));
+  assert.ok(has('b', 'media_create_image') && !has('b', 'web_browser_click'));
+  assert.deepEqual(sessionOf(t, 'c').body.permission, [{ permission: 'edit', pattern: '*', action: 'ask' }]);
+  const words = promptOf(t, 'a').body.system;
+  assert.match(words, /You have the browser/);
+  assert.match(words, /Leave these to the person: signing in, making an account, a CAPTCHA, a code, paying/);
+  assert.match(words, /Needs you:/);
+  assert.match(promptOf(t, 'lead').body.system, /wants the task done, not described/);
+  // A computer without a browser: the plan is not told of one, and nothing is given.
+  const t2 = setup({ can: () => ({ pictures: true }), approval: 'auto', script: script({ planText: plan([{ id: 'a', title: 'A', kind: 'act', uses: ['browser', 'apps'] }]) }) });
+  assert.deepEqual(agent(await finished(t2.ctl, (await t2.start()).id), 'a').uses, []);
+  assert.doesNotMatch(promptOf(t2, 'lead').body.system, /"browser" \(/);
+  // A swarm that only reads gives nothing out.
+  const t3 = setup({ can, approval: 'auto', script: script({ planText: plan(tasks) }) });
+  const ro = await finished(t3.ctl, (await t3.start({ agent: 'plan' })).id);
+  assert.ok(ro.agents.every((a) => !a.uses.length));
+  assert.ok(!sessionOf(t3, 'a').body.permission.some((r) => r.action === 'allow'));
+});
+
+test('planned as research only: the lead is asked once whether something was to be done, and adds the parts that do it', async () => {
+  let looks = 0;
+  const t = setup({ can, approval: 'auto', script: script({
+    planText: ({ text }) => {
+      if (!/What each part reported/.test(text)) return plan([{ id: 'a', title: 'Plan the page', kind: 'research' }]);
+      looks += 1;
+      assert.match(text, /only looked things up and wrote reports/);
+      return plan([{ id: 'f1', title: 'Make the page', kind: 'edit', scope: ['page.html'] }]);
+    },
+    worker: async ({ api, sess }) => {
+      if (sess.info.metadata.node === 'f1') await api.ask({ permission: 'edit', metadata: { filepath: path.join(DIR, 'page.html') } });
+      api.say('Did: it. Checked: yes. Needs you: sign in at https://site.example. Left: none.');
+    },
+  }) });
+  const snap = await finished(t.ctl, (await t.start()).id);
+  assert.equal(looks, 1, 'once');
+  assert.deepEqual(agent(snap, 'f1').files, ['page.html']);
+});
+
+test('"Ask first": a click asks the person in words, and "Allow commands" does not cover it', async () => {
+  const got = {};
+  const t = setup({ can, approval: 'ask', script: script({
+    planText: plan([{ id: 'a', title: 'A', kind: 'act', uses: ['browser'] }]),
+    worker: async ({ api }) => {
+      api.tool('web_browser_click', { element: 'Send button', target: 'e3' }, 'running');
+      got.click = await api.ask({ permission: 'web_browser_click', patterns: ['*'] });
+      api.say('Did: it. Checked: yes. Left: none.');
+    },
+  }) });
+  const s = await t.start();
+  await waitFor(() => t.ctl.get(s.id).phase === 'review', 4000, 'the plan');
+  t.ctl.approve(s.id);
+  await waitFor(() => t.ctl.get(s.id).waiting === 1, 4000, 'the question');
+  assert.equal(agent(t.ctl.get(s.id), 'a').permission.title, 'Click in the browser: Send button');
+  await t.ctl.allowCommands(s.id, true);
+  assert.equal(t.ctl.get(s.id).waiting, 1, 'still the person\'s to answer');
+  await t.ctl.answer(s.id, agent(t.ctl.get(s.id), 'a').permission.id, 'once');
+  const snap = await finished(t.ctl, s.id);
+  assert.equal(got.click.reply, 'once');
+  assert.equal(snap.phase, 'done');
 });
