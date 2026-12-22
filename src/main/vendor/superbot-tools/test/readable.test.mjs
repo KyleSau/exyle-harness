@@ -125,6 +125,18 @@ test('an article the page only sends as data is put under its headline, once', (
   assert.equal(shown.split('sentence5 about').length, 2, 'text that is on the page is not repeated');
 });
 
+test('paragraphs stay when only the name of their box sounds like page furniture', () => {
+  const main = `<div class="intro"><h1>Payments</h1><p>${words(30)}</p></div>`;
+  assert.match(md(`${main}<div class="section interactive-dropdown-section"><p>Opened answer. ${words(12)}</p></div>`), /Opened answer/);
+  assert.match(md(`${main}<div class="copyright-notice"><p>Legal notice. ${words(12)}</p></div>`), /Legal notice/);
+  // Links, short lines, a real footer and boxes that are never the text still go.
+  const links = Array.from({ length: 40 }, (_, i) => `<a href="/${i}">Product group ${i}</a>`).join(' ');
+  assert.doesNotMatch(md(`${main}<div class="dropdown">${links}</div>`), /Product group/);
+  assert.doesNotMatch(md(`${main}<div class="copyright">Copyright 2026 Somebody</div>`), /Somebody/);
+  assert.doesNotMatch(md(`${main}<footer class="footer"><p>About the firm. ${words(4)}</p></footer>`), /About the firm/);
+  assert.doesNotMatch(md(`${main}<div class="newsletter"><p>Sign up today. ${words(12)}</p></div>`), /Sign up today/);
+});
+
 test('no space is put between words that are written without one', () => {
   assert.equal(readPage('<p><a href="/a">军用</a><a href="/b">无人机</a><span>是由遥控</span><b>设备</b></p>').text, '军用无人机是由遥控设备');
   assert.match(md('<p><a href="/a">軍用</a><a href="/b">無人機</a></p>'), /\[軍用\]\([^)]*\)\[無人機\]/);

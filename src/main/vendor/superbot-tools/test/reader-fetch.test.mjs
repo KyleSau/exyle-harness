@@ -60,9 +60,10 @@ test('a block page is never passed off as content, also when it comes with statu
 });
 
 test('a check page with no words and status 200 is called blocked, not empty', async () => {
-  await serve({ '/check': { body: '<html><body><iframe id="main-iframe" src="/_Incapsula_Resource?x=1"></iframe></body></html>' }, '/nothing': { body: '<html><body></body></html>' } }, async (base) => {
+  await serve({ '/check': { body: '<html><body><iframe id="main-iframe" src="/_Incapsula_Resource?x=1"></iframe></body></html>' }, '/nothing': { body: '<html><body></body></html>' }, '/shop': { body: '<html><body><h4>Click the button below to continue shopping</h4></body></html>' } }, async (base) => {
     assert.equal((await fetchPage(base + '/check')).problem, 'blocked');
     assert.equal((await fetchPage(base + '/nothing')).problem, 'empty');
+    assert.equal((await fetchPage(base + '/shop')).problem, 'blocked');
   });
 });
 

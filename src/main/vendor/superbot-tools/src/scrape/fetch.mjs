@@ -42,7 +42,7 @@ export const IDENTITIES = [
 const WALL_STATUS = new Set([401, 403, 407, 429, 503]);
 const MAX_BYTES = 20 * 1024 * 1024;
 // What bot walls say. Only looked for on short pages, so an article about them is not taken for one.
-const WALL_TEXT = /just a moment|attention required|checking (if the site connection is secure|your browser)|performing security verification|security check|verify(ing)? (that )?you are (a )?human|you have been blocked|enable (javascript|js) and (cookies|disable)|please enable (cookies|js)|access denied|access to this page has been denied|pardon our interruption|unusual traffic|request unsuccessful\. incapsula|are you a robot|press (&|and) hold|ddos protection by/i;
+const WALL_TEXT = /just a moment|attention required|checking (if the site connection is secure|your browser)|performing security verification|security check|verify(ing)? (that )?you are (a )?human|you have been blocked|enable (javascript|js) and (cookies|disable)|please enable (cookies|js)|access denied|access to this page has been denied|pardon our interruption|unusual traffic|request unsuccessful\. incapsula|are you a robot|press (&|and) hold|ddos protection by|click the button below to continue shopping/i;
 
 /** Text of a page or fragment, one line per block. `raw` keeps menus and footers. */
 export function htmlToText(fragment, { raw = false } = {}) {

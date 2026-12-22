@@ -22,6 +22,8 @@ const FURNITURE = new Set(['nav', 'navbar', 'navigation', 'menu', 'submenu', 'me
   'share', 'sharing', 'sharethis', 'addtoany', 'social', 'socials', 'newsletter', 'subscribe', 'advert', 'advertisement', 'ads', 'adsense', 'sponsor',
   'pagination', 'pager', 'toolbar', 'topbar', 'masthead', 'skip', 'related', 'recommended', 'recommendations', 'comments', 'disqus', 'popup', 'modal',
   'lightbox', 'tooltip', 'copyright', 'minicart', 'searchform', 'searchbox', 'dropdown', 'colophon']);
+// Of those, words that sites also give to boxes of real text: an answer that folds open, a legal notice, a closing part.
+const MAYBE_TEXT = new Set(['dropdown', 'copyright', 'footer', 'menu', 'submenu', 'toolbar', 'skip', 'social', 'masthead', 'topbar']);
 const CONSENT = /\b(cookie|cookies|consent|gdpr|onetrust|cookiebot|cmp (box|banner|container|modal|wrapper|ui)|privacy banner|didomi|usercentrics|truste|borlabs)\b/;
 const ROLES = new Set(['navigation', 'banner', 'contentinfo', 'complementary', 'search', 'dialog', 'alertdialog', 'menu', 'menubar', 'toolbar', 'tooltip', 'tablist']);
 const CONSENT_TEXT = /cookie|consent|datenschutz|privacidad|confidentialité|rgpd|gdpr/gi;
@@ -114,7 +116,10 @@ function prune(el, total, all, inMain) {
     // Inside an article, an <aside> of prose is a note or a warning; one of links is a sidebar.
     if (!furniture && c.tag === 'aside') furniture = !inMain || c._link > c._n * 0.4;
     if (!furniture && w && c.tag !== 'body' && c.tag !== 'main' && c.tag !== 'article' && !HEADING.test(c.tag)) {
-      furniture = w.split(' ').some((x) => FURNITURE.has(x)) && !(c.tag === 'p' || c.tag === 'a' || c.tag === 'span');
+      const named = w.split(' ').filter((x) => FURNITURE.has(x));
+      furniture = named.length > 0 && !(c.tag === 'p' || c.tag === 'a' || c.tag === 'span');
+      // Several sentences with hardly a link are text, whatever the box is called. A page's last lines stay out.
+      if (furniture && own >= 250 && c._link <= own * 0.1 && named.every((x) => MAYBE_TEXT.has(x)) && !find(c, (x) => x.tag === 'form' || x.tag === 'nav')) furniture = false;
     }
     if (furniture) {
       const h1 = find(c, (h) => h.tag === 'h1' && len(rawText(h)) > 3);

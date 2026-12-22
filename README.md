@@ -62,7 +62,7 @@ We measured it on Firecrawl's public `scrape-content-dataset-v1`, scored by F1 (
 
 So it extracts text better than Firecrawl's open-source parser. The hosted service still does better on live pages, because
 11 of the 100 sites refused this reader and 3 refused Firecrawl. Where both got in, the two are level. Both read the live
-pages at the same time on 22 December 2026. No Firecrawl code is used here.
+pages at the same time on 22 December 2026, before the latest small fixes to this reader. No Firecrawl code is used here.
 
 ## Layout
 
